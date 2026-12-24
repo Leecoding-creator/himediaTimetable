@@ -1,6 +1,15 @@
 const PAGE = 15, KIND = { share: '만든 것', ask: '참여 요청' };
-const COLS = 'id,author,kind,title,body,link,images,closes_on,created_at,updated_at,real,author_name,profiles!posts_author_fkey(nickname),comments(count)';
-let user = null, me = null, kind = '', posts = [], openId = null, editing = null, pics = [], seq = 0;
+const COLS = 'id,author,kind,title,body,link,images,closes_on,created_at,updated_at,real,author_name,video,poster,profiles!posts_author_fkey(nickname),comments(count)';
+let user = null, me = null, kind = '', posts = [], openId = null, editing = null, pics = [], seq = 0, vid = null;   // vid: 글에 붙일 영상 { file, src, poster } 또는 올라가 있는 { path, poster }
+const VIDEO_MAX = 30 * 1024 * 1024, VIDEO_EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
+// 유튜브 주소면 영상 번호를 돌려준다
+function youtube(u) {
+  try {
+    const l = new URL(u), h = l.hostname.replace(/^(www|m|music)\./, '');
+    const id = h === 'youtu.be' ? l.pathname.slice(1, 12) : /^youtube(-nocookie)?\.com$/.test(h) ? (l.pathname === '/watch' ? l.searchParams.get('v') : (l.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/) || [])[1]) : null;
+    return /^[\w-]{11}$/.test(id || '') ? id : null;
+  } catch { return null; }
+}
 const TEAMS = [[1, 2, 3], [4, 5, 6], [13, 12, 11], [10, 9, 8, 7]];   // 강의실 자리 배치: 1팀 윗줄, 2팀 윗줄, 1팀 아랫줄, 2팀 아랫줄
 const thumb = p => p.replace('.jpg', '_t.jpg');
 let mySeat = null, seatPics = new Map(), seatsReady = null, links = new Map();   // 자리는 닉네임과 연결하지 않는다
@@ -195,7 +204,7 @@ async function readClipboard() {
 }
 
 // ── 목록 ──
-const sign = list => signPaths(list.flatMap(p => p.images));
+const sign = list => signPaths(list.flatMap(p => p.poster ? [...p.images, p.poster] : p.images));
 async function signPaths(paths) {
   const need = paths.filter(i => !urls.has(i));
   if (!need.length) return;
@@ -208,7 +217,11 @@ function meta(p) {
 }
 function card(p) {
   const b = el('button', { className: 'post', onclick: () => go('p', p.id) });
-  if (p.images[0] && urls.has(p.images[0])) b.append(el('img', { src: urls.get(p.images[0]), alt: '', loading: 'lazy' }));
+  // 위쪽 그림: 사진 → 영상 첫 장면 → 유튜브 미리보기 순서로 고른다
+  const y = p.link && youtube(p.link), pic = p.images[0] && urls.get(p.images[0]);
+  if (pic) b.append(el('img', { src: pic, alt: '', loading: 'lazy' }));
+  else if (p.video) b.append(el('span', { className: 'ban' }, ...(urls.has(p.poster) ? [el('img', { src: urls.get(p.poster), alt: '', loading: 'lazy' })] : [])));
+  else if (y) b.append(el('span', { className: 'ban' }, el('img', { src: `https://i.ytimg.com/vi/${y}/hqdefault.jpg`, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' })));
   const n = p.comments[0]?.count || 0, m = meta(p);
   if (n) m.append(el('span', { textContent: `댓글 ${n}` }));
   const box = el('div', { className: 'in' }, m, el('h2', { textContent: p.title }));
@@ -268,7 +281,13 @@ async function show(id) {
     msg.textContent = '';
     const kids = [backBtn, meta(p), el('h1', { textContent: p.title })];
     if (p.body) kids.push(el('p', { className: 'body', textContent: p.body }));
+    if (p.video) {
+      const [s] = await run(sb.storage.from('videos').createSignedUrls([p.video], 86400)).catch(() => []);
+      if (s?.signedUrl) kids.push(el('video', { src: s.signedUrl, controls: true, playsInline: true, preload: 'metadata', poster: urls.get(p.poster) || '' }));
+    }
     for (const i of p.images) if (urls.has(i)) kids.push(el('img', { src: urls.get(i), alt: '첨부 사진' }));
+    const y = p.link && youtube(p.link);
+    if (y) kids.push(el('iframe', { className: 'yt', src: `https://www.youtube-nocookie.com/embed/${y}`, title: '유튜브 영상', allow: 'encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin', loading: 'lazy' }));
     if (p.link && /^https?:\/\//i.test(p.link)) {
       let host = p.link; try { host = new URL(p.link).host; } catch {}
       kids.push(el('a', { className: 'b go', href: p.link, target: '_blank', rel: 'noopener noreferrer' }, p.kind === 'ask' ? '참여하러 가기' : '링크 열기', el('small', { textContent: host })));
@@ -298,10 +317,11 @@ async function show(id) {
   } catch (e) { msg.textContent = e.message; }
 }
 const dropFiles = list => list.length ? sb.storage.from('posts').remove(list.flatMap(p => [p, thumb(p)])).catch(() => {}) : null;
+const dropVideo = p => { if (p?.video) sb.storage.from('videos').remove([p.video]).catch(() => {}); if (p?.poster) sb.storage.from('posts').remove([p.poster]).catch(() => {}); };
 async function removePost(p, msg) {
-  if (!await confirmBox('글과 댓글, 사진을 모두 삭제할까요?', '삭제')) return;
+  if (!await confirmBox('글과 댓글, 사진과 영상을 모두 삭제할까요?', '삭제')) return;
   try {
-    await run(sb.from('posts').delete().eq('id', p.id)); await dropFiles(p.images);
+    await run(sb.from('posts').delete().eq('id', p.id)); await dropFiles(p.images); dropVideo(p);
     home(); load(true);
   } catch (e) { msg.textContent = e.message; }
 }
@@ -310,12 +330,13 @@ async function removePost(p, msg) {
 function thumbs() {
   document.querySelectorAll('#thumbs>div').forEach(x => x.remove());
   pics.forEach(p => $('pick').before(el('div', {}, el('img', { src: p.src, alt: '' }), el('button', { type: 'button', className: 'x', onclick: () => { pics = pics.filter(q => q !== p); thumbs(); } , title: '빼기', ariaLabel: '사진 빼기' }, icon('x')))));
-  $('pick').hidden = pics.length >= 4; $('paste').hidden = pics.length >= 4 || !navigator.clipboard?.read;
+  if (vid) $('pick').before(el('div', { className: 'vt' }, ...(vid.src || urls.get(vid.poster) ? [el('img', { src: vid.src || urls.get(vid.poster), alt: '' })] : []), el('button', { type: 'button', className: 'x', onclick: () => { vid = null; thumbs(); }, title: '빼기', ariaLabel: '영상 빼기' }, icon('x'))));
+  $('pick').hidden = pics.length >= 4; $('paste').hidden = pics.length >= 4 || !navigator.clipboard?.read; $('vpick').hidden = !!vid;
 }
 const syncKind = () => { $('closeL').hidden = new FormData($('pform')).get('kind') !== 'ask'; };
 function compose(p) {
   if (p || editing) {   // 새 글은 쓰다 닫아도 내용이 남아 있다
-    $('pform').reset(); pics = [];
+    $('pform').reset(); pics = []; vid = p?.video ? { path: p.video, poster: p.poster } : null;
     if (p) {
       document.querySelector(`[name=kind][value=${p.kind}]`).checked = true;
       $('title').value = p.title; $('body').value = p.body; $('link').value = p.link || ''; $('closes').value = p.closes_on || ''; $('real').checked = !!p.real;
@@ -346,6 +367,25 @@ async function addPics(files) {
   }
   thumbs();
 }
+// 영상의 첫 장면을 사진으로 뽑는다. 브라우저가 못 여는 형식이면 그림 없이 올린다
+async function firstFrame(file) {
+  const src = URL.createObjectURL(file), v = el('video', { muted: true, playsInline: true, preload: 'auto', src });
+  try {
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 8000); });
+    v.currentTime = Math.min(.5, (v.duration || 1) / 2);
+    await new Promise((ok, no) => { v.onseeked = ok; setTimeout(no, 8000); });
+    const k = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight)), c = el('canvas', { width: Math.round(v.videoWidth * k), height: Math.round(v.videoHeight * k) });
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    return await new Promise(f => c.toBlob(f, 'image/jpeg', .8));
+  } catch { return null; } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(src); }
+}
+$('vfile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!VIDEO_EXT[f.type]) return $('pMsg').textContent = '영상은 MP4, WebM, MOV 파일만 올릴 수 있습니다.';
+  if (f.size > VIDEO_MAX) return $('pMsg').textContent = `영상은 30MB까지 올릴 수 있습니다. (이 파일은 ${Math.ceil(f.size / 1048576)}MB) 더 긴 영상은 유튜브에 올리고 링크를 넣어 주세요.`;
+  $('pMsg').textContent = '';
+  const poster = await firstFrame(f); vid = { file: f, poster, src: poster && URL.createObjectURL(poster) }; thumbs();
+};
 $('file').onchange = e => { const files = [...e.target.files]; e.target.value = ''; addPics(files); };
 // 스크린샷 붙여넣기: Ctrl+V, 또는 폰에서는 붙여넣기 버튼
 addEventListener('paste', e => {
@@ -372,7 +412,7 @@ $('pform').onsubmit = async e => {
   if (link && (!/^https?:\/\/[^\s]+$/i.test(link) || !isUrl(link))) return $('pMsg').textContent = '링크 주소를 확인해 주세요.';
   if (!$('title').value.trim()) return $('pMsg').textContent = '제목을 적어 주세요.';
   $('pGo').disabled = true; $('pMsg').textContent = '올리는 중';
-  const added = [];
+  const added = []; let addedVideo = null;
   try {
     const images = [];
     for (const p of pics) {
@@ -380,14 +420,24 @@ $('pform').onsubmit = async e => {
       if (!path) { path = `${user.id}/${crypto.randomUUID()}.jpg`; await run(sb.storage.from('posts').upload(path, p.blob, { contentType: 'image/jpeg' })); added.push(path); await run(sb.storage.from('posts').upload(thumb(path), p.small, { contentType: 'image/jpeg' })); }
       images.push(path);
     }
-    const row = { kind: k, title: $('title').value.trim(), body: $('body').value.trim(), link: link || null, images, closes_on: k === 'ask' && $('closes').value || null, real: $('real').checked };
+    let video = vid?.path || null, poster = vid?.path ? vid.poster || null : null;
+    if (vid?.file) {
+      $('pMsg').textContent = '영상을 올리는 중입니다. 화면을 닫지 말아 주세요.';
+      video = `${user.id}/${crypto.randomUUID()}.${VIDEO_EXT[vid.file.type]}`;
+      const up = await sb.storage.from('videos').upload(video, vid.file, { contentType: vid.file.type }).catch(error => ({ error }));
+      if (up.error) { console.error(up.error); throw new Error(/row-level security|policy/i.test(up.error.message || '') ? '영상 저장 공간이 가득 찼습니다. 유튜브 링크로 올려 주세요.' : '영상을 올리지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
+      addedVideo = video;
+      if (vid.poster) { poster = `${user.id}/${crypto.randomUUID()}.jpg`; await run(sb.storage.from('posts').upload(poster, vid.poster, { contentType: 'image/jpeg' })); added.push(poster); }
+    }
+    const row = { video, poster, kind: k, title: $('title').value.trim(), body: $('body').value.trim(), link: link || null, images, closes_on: k === 'ask' && $('closes').value || null, real: $('real').checked };
     if (editing) {
       if (!(await run(sb.from('posts').update(row).eq('id', editing.id).select('id'))).length) throw new Error('이미 삭제된 글입니다.');
       dropFiles(editing.images.filter(i => !images.includes(i)));
+      if (editing.video && editing.video !== video) dropVideo(editing);
     } else await run(sb.from('posts').insert(row));
-    const id = editing?.id; editing = null; $('pform').reset(); pics = []; $('pMsg').textContent = ''; $('pdlg').close();
+    const id = editing?.id; editing = null; $('pform').reset(); pics = []; vid = null; $('pMsg').textContent = ''; $('pdlg').close();
     if (id) show(id); else if ($('feed').hidden) route(); load(true);
-  } catch (err) { dropFiles(added); $('pMsg').textContent = err.message; }
+  } catch (err) { dropFiles(added); if (addedVideo) sb.storage.from('videos').remove([addedVideo]).catch(() => {}); $('pMsg').textContent = err.message; }
   $('pGo').disabled = false;
 };
 
@@ -454,7 +504,7 @@ $('nickc').onclick = () => {
 $('leave').onclick = async () => {
   if (!await confirmBox('탈퇴하면 내 글, 댓글, 사진이 모두 삭제되고 되돌릴 수 없습니다. 탈퇴할까요?', '탈퇴')) return;
   try {
-    const mine = await run(sb.from('posts').select('images').eq('author', user.id));
+    const mine = await run(sb.from('posts').select('images,video,poster').eq('author', user.id)); mine.forEach(dropVideo);
     await seatsReady; await dropFiles([...mine.flatMap(p => p.images), ...(seatPics.get(mySeat) || []).map(p => p.path)]); await run(sb.rpc('leave_class')); await signOut('/');
   } catch (e) { $('mMsg').textContent = e.message; scrollTo(0, 0); }
 };

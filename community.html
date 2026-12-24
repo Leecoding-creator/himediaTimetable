@@ -71,6 +71,12 @@ a.cap{color:var(--accent)!important;font-weight:700;text-decoration:none;gap:6px
 .post{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:0;overflow:hidden;margin-bottom:12px}
 .post .in{padding:14px 16px 16px}
 .post img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--line)}
+/* 영상이 있는 글: 그림 위에 재생 단추 */
+.ban,#thumbs .vt{position:relative}.ban{display:block;aspect-ratio:16/9;background:#0d1213}
+.ban::before,.vt::before{content:'';position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:rgb(0 0 0/.6);z-index:1}
+.ban::after,.vt::after{content:'';position:absolute;left:50%;top:50%;margin:-11px 0 0 -6px;border:11px solid transparent;border-left:18px solid #fff;border-right:0;z-index:1}
+.ban::before,.ban::after,.vt::before,.vt::after{pointer-events:none}#thumbs .vt .x{z-index:2}
+.vt::before{width:34px;height:34px;margin:-17px}.vt::after{margin:-7px 0 0 -4px;border-width:7px;border-left-width:11px}
 .meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--sub)}
 .kind{color:var(--tag);border-radius:7px;padding:2px 8px;font-size:13px;font-weight:600}.kind.share{background:var(--share)}.kind.ask{background:var(--ask)}
 .post h2{font-size:18px;margin:8px 0 2px}
@@ -79,6 +85,7 @@ a.cap{color:var(--accent)!important;font-weight:700;text-decoration:none;gap:6px
 #write svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #more{width:100%}
 .view h1{margin:10px 0 6px}.view .body{white-space:pre-wrap;margin:14px 0}
+.view>video,.view>.yt{width:100%;border-radius:16px;display:block;margin-bottom:10px;background:#0d1213;border:0}.view>.yt{aspect-ratio:16/9}.view>video{max-height:70dvh}
 .view>img{width:100%;border-radius:16px;display:block;margin-bottom:10px;background:var(--line);min-height:120px}
 .go{width:100%;min-height:56px;font-size:17px;flex-direction:column;line-height:1.3;padding:8px 16px;margin-bottom:8px}.go small{font-weight:400;font-size:13px;opacity:.85}
 .tools{display:flex;gap:20px;margin-bottom:8px}.del{color:var(--red)}
@@ -96,9 +103,10 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
 #thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 #thumbs .x{position:absolute;inset:0;width:100%;height:100%;border:0;background:none;padding:0;display:block}
 #thumbs .x svg{position:absolute;right:4px;top:4px;width:26px;height:26px;padding:5px;border-radius:50%;background:rgb(0 0 0/.65);fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
-#paste,#pick{border:1.5px dashed var(--sub)!important;justify-self:stretch!important}
-#pick{cursor:pointer}
-#pick input{position:absolute;opacity:0;inset:0;cursor:pointer}
+#paste,#pick,#vpick{border:1.5px dashed var(--sub)!important;justify-self:stretch!important}
+#pick,#vpick{cursor:pointer}
+#pick input,#vpick input{position:absolute;opacity:0;inset:0;cursor:pointer}
+#thumbs .vt{background:#0d1213}
 /* 데스크톱: 왼쪽에 모니터 배치도 고정, 오른쪽에 글 */
 @media(min-width:1000px){
   main{max-width:1240px;padding-inline:32px}
@@ -171,7 +179,8 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
     <input id="link" inputmode="url" maxlength="500" autocapitalize="none" autocomplete="off" aria-label="링크 (선택)" placeholder="링크 (선택)">
     <label class="f" id="closeL" hidden>마감일 (선택)<input id="closes" type="date"></label>
     <label class="see" style="min-height:32px"><input type="checkbox" id="real">실명으로 올리기 <span class="note">(기본은 닉네임)</span></label>
-    <div id="thumbs"><label id="pick" class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4 3.500 2.800L16 12l4.500 4"/></svg>사진<input type="file" id="file" accept="image/*" multiple></label><button type="button" id="paste" class="ico" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.500" width="14" height="16.500" rx="2.500"/><rect x="9" y="2.800" width="6" height="3.800" rx="1.200"/><path d="M12 10.500v6M9 13.500h6"/></svg>붙여넣기</button></div>
+    <div id="thumbs"><label id="pick" class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4 3.500 2.800L16 12l4.500 4"/></svg>사진<input type="file" id="file" accept="image/*" multiple></label><label id="vpick" class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12.500" height="12" rx="3"/><path d="M15.500 10.500 21 7.500v9l-5.500-3z"/></svg>영상<input type="file" id="vfile" accept="video/mp4,video/webm,video/quicktime"></label><button type="button" id="paste" class="ico" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.500" width="14" height="16.500" rx="2.500"/><rect x="9" y="2.800" width="6" height="3.800" rx="1.200"/><path d="M12 10.500v6M9 13.500h6"/></svg>붙여넣기</button></div>
+    <p class="note">영상은 1개, 30MB까지 올릴 수 있습니다.</p>
     <p class="note" id="pHint" hidden>스크린샷을 찍고 Ctrl+V로 바로 붙여넣을 수 있습니다.</p>
     <p class="msg" id="pMsg" role="status"></p>
     <button class="b" id="pGo">올리기</button>
