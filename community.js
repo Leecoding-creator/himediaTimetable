@@ -36,7 +36,7 @@ function cheer() { const now = $('cheer').textContent, l = CHEERS.filter(t => t 
 function route() {
   const q = new URLSearchParams(location.search);
   $('mine').hidden = true; cheer();
-  if (q.has('me')) showMe(); else show(+q.get('p') || null);
+  if (q.has('me')) showMe(); else if (q.has('mine')) showMine(); else show(+q.get('p') || null);
 }
 const go = (key, v) => { history.pushState({ in: true }, '', `?${key}=${v}`); route(); };
 const back = () => history.state?.in ? history.back() : home();
@@ -46,7 +46,7 @@ async function showMe() {
   $('who').textContent = me.nickname; $('mMsg').textContent = ''; $('mAdmin').hidden = !me.is_admin;
   await seatsReady;
   const n = mySeat;
-  $('mSeat').textContent = n ? `${team(n)}팀 ${n}번 자리 (나에게만 보입니다)` : '연결된 자리 없음'; $('mShots').hidden = !n; $('mShots').onclick = () => { history.replaceState(null, '', location.pathname); route(); setPeek(n); };
+  $('mSeat').textContent = n ? `${team(n)}팀 ${n}번 자리 (나에게만 보입니다)` : '연결된 자리 없음';
 }
 const team = n => n <= 3 || n >= 11 ? 1 : 2;
 function home() { history.replaceState(null, '', location.pathname); route(); }
@@ -194,16 +194,35 @@ function meta(p) {
   if (p.closes_on) m.append(el('span', { textContent: p.closes_on < today() ? '마감됨' : p.closes_on === today() ? '오늘 마감' : `${+p.closes_on.slice(5, 7)}월 ${+p.closes_on.slice(8)}일 마감` }));
   return m;
 }
-function draw() {
-  $('list').replaceChildren(...posts.map(p => {
-    const b = el('button', { className: 'post', onclick: () => go('p', p.id) });
-    if (p.images[0] && urls.has(p.images[0])) b.append(el('img', { src: urls.get(p.images[0]), alt: '', loading: 'lazy' }));
-    const n = p.comments[0]?.count || 0, m = meta(p);
-    if (n) m.append(el('span', { textContent: `댓글 ${n}` }));
-    const box = el('div', { className: 'in' }, m, el('h2', { textContent: p.title }));
-    if (p.body) box.append(el('p', { textContent: p.body }));
-    b.append(box); return b;
-  }));
+function card(p) {
+  const b = el('button', { className: 'post', onclick: () => go('p', p.id) });
+  if (p.images[0] && urls.has(p.images[0])) b.append(el('img', { src: urls.get(p.images[0]), alt: '', loading: 'lazy' }));
+  const n = p.comments[0]?.count || 0, m = meta(p);
+  if (n) m.append(el('span', { textContent: `댓글 ${n}` }));
+  const box = el('div', { className: 'in' }, m, el('h2', { textContent: p.title }));
+  if (p.body) box.append(el('p', { textContent: p.body }));
+  b.append(box); return b;
+}
+const draw = () => $('list').replaceChildren(...posts.map(card));
+// 마이페이지의 내 게시글. 오래된 글까지 이어서 불러온다
+async function showMine() {
+  openId = 'mine'; $('feed').hidden = true; $('view').hidden = false; scrollTo(0, 0);
+  const msg = el('p', { className: 'msg', textContent: '불러오는 중' }), list = el('div'), more = el('button', { className: 'b line', textContent: '더 보기', hidden: true, style: 'width:100%', onclick: () => next() });
+  msg.setAttribute('role', 'status');
+  $('view').replaceChildren(backButton(), el('h1', { textContent: '내 게시글' }), msg, list, more);
+  let last = null;
+  const next = async () => {
+    more.disabled = true;
+    try {
+      let q = sb.from('posts').select(COLS).eq('author', user.id).order('id', { ascending: false }).limit(PAGE);
+      if (last) q = q.lt('id', last);
+      const got = await run(q); await sign(got).catch(() => {});
+      list.append(...got.map(card)); last = got.at(-1)?.id ?? last;
+      more.hidden = got.length < PAGE; msg.textContent = list.childElementCount ? '' : '아직 올린 글이 없습니다.';
+    } catch (e) { msg.textContent = e.message; }
+    more.disabled = false;
+  };
+  await next();
 }
 async function load(reset) {
   const my = ++seq, from = reset ? null : posts.at(-1)?.id;
@@ -366,6 +385,7 @@ $('out').onclick = () => signOut('/');
 $('gOut').onclick = () => signOut('/community');
 $('toMe').onclick = () => go('me', 1);
 $('mBack').onclick = back;
+$('mPosts').onclick = () => go('mine', 1);
 $('cheer').onclick = cheer;
 $('pwc').onclick = async () => { if (await changePassword()) { $('mMsg').textContent = '비밀번호를 바꿨습니다.'; scrollTo(0, 0); } };
 $('nickc').onclick = () => {
