@@ -57,7 +57,7 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
     if ((nx || btn).contains(e.target) || documentPictureInPicture.window || innerWidth < 1000 || get('widget') !== 'on') return;
     open();
   });
-  if (page) page.prepend(btn);   // 메인에서는 안내 문구 없이 네모를 누르면 켜지고 꺼진다
+  if (page) { const bell = page.querySelector('#bell'); bell ? bell.after(btn) : page.prepend(btn); }   // 메인에서는 안내 문구 없이 네모를 누르면 켜지고 꺼진다
   // 창을 띄운 채 다른 화면으로 가면 창이 닫히므로, 그동안은 새 탭에서 연다
   document.addEventListener('click', e => {
     const a = e.target.closest?.('a[href^="/"]');

@@ -80,12 +80,18 @@ a.cap{color:var(--accent)!important;font-weight:700;text-decoration:none;gap:6px
 .ban::before,.ban::after,.vt::before,.vt::after{pointer-events:none}#thumbs .vt .x{z-index:2}
 .vt::before{width:34px;height:34px;margin:-17px}.vt::after{margin:-7px 0 0 -4px;border-width:7px;border-left-width:11px}
 .meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--sub)}
-.kind{color:var(--tag);border-radius:7px;padding:2px 8px;font-size:13px;font-weight:600}.kind.share{background:var(--share)}.kind.ask{background:var(--ask)}
+.kind{color:var(--tag);border-radius:7px;padding:2px 8px;font-size:13px;font-weight:600}.kind.share{background:var(--share)}.kind.ask{background:var(--ask)}.kind.free{background:var(--line)}
 .post h2{font-size:18px;margin:8px 0 2px}
 .post p{color:var(--sub);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #write{position:fixed;right:max(16px,calc(50vw - 304px));bottom:calc(16px + var(--sb));border-radius:50%;width:60px;height:60px;padding:0}
 #write svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #more{width:100%}
+#bell{position:relative}
+#bellN{position:absolute;left:calc(50% + 4px);top:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:var(--on-red);font-size:11px;line-height:18px;font-weight:700;text-align:center}
+.news{display:grid;margin-top:4px}
+.news button{display:grid;gap:2px;text-align:left;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;font-size:16px}
+.news small{color:var(--sub);font-size:13px}
+.tabs{flex-wrap:wrap}
 #fresh{position:fixed;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);z-index:3;min-height:40px;border-radius:20px;padding:0 18px;font-size:14px;box-shadow:0 6px 20px rgb(0 0 0/.25)}
 .view h1{margin:10px 0 6px}.view .body{white-space:pre-wrap;margin:14px 0}
 .view>video,.view>.yt{width:100%;border-radius:16px;display:block;margin-bottom:10px;background:#0d1213;border:0}.view>.yt{aspect-ratio:16/9}.view>video{max-height:70dvh}
@@ -141,11 +147,11 @@ fieldset input:focus-visible+span{outline:3px solid var(--accent);outline-offset
   </section>
 
   <section id="feed" hidden>
-    <div class="top"><h1 id="cheer" title="누르면 바뀝니다"></h1><nav style="display:flex;gap:4px"><button class="ico" id="toMe" aria-label="마이페이지"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4 20.5c.8-4 4-6 8-6s7.200 2 8 6"/></svg>마이</button><a class="ico" href="/" aria-label="시간표로 가기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14.2h3M8 17h6"/></svg>시간표</a></nav></div>
+    <div class="top"><h1 id="cheer" title="누르면 바뀝니다"></h1><nav style="display:flex;gap:4px"><button class="ico" id="bell" aria-label="알림"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4"/></svg>알림<b id="bellN" hidden></b></button><button class="ico" id="toMe" aria-label="마이페이지"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4 20.5c.8-4 4-6 8-6s7.200 2 8 6"/></svg>마이</button><a class="ico" href="/" aria-label="시간표로 가기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14.2h3M8 17h6"/></svg>시간표</a></nav></div>
     <div id="seats" role="group" aria-label="자리별 갤러리"></div>
     <div id="col">
     <div id="ask" hidden><span>새 글 알림을 받을까요?</span><button class="b" id="askOn">알림 켜기</button><button type="button" class="ib" id="askX" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <div class="tabs" id="tabs"><button data-k="" aria-pressed="true">전체</button><button data-k="share" aria-pressed="false">만든 것</button><button data-k="ask" aria-pressed="false">참여 요청</button></div>
+    <div class="tabs" id="tabs"><button data-k="" aria-pressed="true">전체</button><button data-k="share" aria-pressed="false">만든 것</button><button data-k="ask" aria-pressed="false">참여 요청</button><button data-k="free" aria-pressed="false">자유</button></div>
     <p class="msg" id="fMsg" role="status"></p>
     <div id="list"></div>
     <button class="b line" id="more" hidden>더 보기</button>
@@ -181,14 +187,15 @@ fieldset input:focus-visible+span{outline:3px solid var(--accent);outline-offset
   <div class="top"><h2 id="pT">글쓰기</h2><button type="button" class="ib" id="pX" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <form id="pform">
     <fieldset aria-label="종류">
-      <label><input type="radio" name="kind" value="share" checked><span>만든 것 공유</span></label>
+      <label><input type="radio" name="kind" value="share" checked><span>만든 것</span></label>
       <label><input type="radio" name="kind" value="ask"><span>참여 요청</span></label>
+      <label><input type="radio" name="kind" value="free"><span>자유</span></label>
     </fieldset>
     <input id="title" maxlength="60" required aria-label="제목" placeholder="제목">
     <textarea id="body" maxlength="1000" aria-label="내용" placeholder="무엇을 만들었는지, 어떤 의견이 필요한지 적어 주세요"></textarea>
     <input id="link" inputmode="url" maxlength="500" autocapitalize="none" autocomplete="off" aria-label="링크 (선택)" placeholder="링크 (선택)">
     <label class="f" id="closeL" hidden>마감일 (선택)<input id="closes" type="date"></label>
-    <label class="see" style="min-height:32px"><input type="checkbox" id="real">실명으로 올리기 <span class="note">(기본은 닉네임)</span></label>
+    <label class="see" style="min-height:32px"><input type="checkbox" id="real">실명으로 올리기 <span class="note" id="realN"></span></label>
     <div id="thumbs"><div id="pick"><label><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4 3.500 2.800L16 12l4.500 4"/></svg><b>사진·영상 추가</b><small id="pHow"></small><input type="file" id="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple></label><button type="button" id="paste" hidden>붙여넣기</button></div></div>
     <p class="note">사진 4장, 영상 1개(30MB)까지 올릴 수 있습니다.</p>
     <p class="msg" id="pMsg" role="status"></p>

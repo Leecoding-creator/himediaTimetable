@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
 
     const p = await rpc("svc_push_targets", { post: body.post });
     if (!p) return out({ sent: 0 });
-    const payload = JSON.stringify({ title: p.title, body: `${p.nick}님이 올린 새 글 (${p.kind === "ask" ? "참여 요청" : "만든 것"})`, url: `/community?p=${body.post}`, tag: `post-${body.post}` });
+    const payload = JSON.stringify({ title: p.title, body: `${p.nick}님이 올린 새 글 (${p.kind === "ask" ? "참여 요청" : p.kind === "free" ? "자유" : "만든 것"})`, url: `/community?p=${body.post}`, tag: `post-${body.post}` });
     const gone: string[] = [];
     let sent = 0;
     await Promise.all(p.subs.map(async (s: { endpoint: string; p256dh: string; auth: string }) => {

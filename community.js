@@ -1,4 +1,4 @@
-const PAGE = 15, KIND = { share: '만든 것', ask: '참여 요청' };
+const PAGE = 15, KIND = { share: '만든 것', ask: '참여 요청', free: '자유' };
 const COLS = 'id,author,kind,title,body,link,images,closes_on,created_at,updated_at,real,author_name,video,poster,profiles!posts_author_fkey(nickname),comments(count)';
 let user = null, me = null, kind = '', posts = [], openId = null, editing = null, pics = [], seq = 0, vid = null;   // vid: 글에 붙일 영상 { file, src, poster } 또는 올라가 있는 { path, poster }
 const VIDEO_MAX = 30 * 1024 * 1024, VIDEO_EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
@@ -31,7 +31,7 @@ async function start(joined) {
   if (!user) return gate('커뮤니티', '만든 것을 자랑하고, 설문이나 테스트를 부탁하며 서로 피드백하는 19회차 게시판입니다.', { join: true });
   if (me.banned) return gate('이용이 제한되었습니다', '관리자에게 문의해 주세요.', { out: true });
   $('gate').hidden = true; $('who').textContent = me.nickname;
-  seatsReady = loadSeats(); route(); Push.sync(); askPush(); await load(true);
+  seatsReady = loadSeats(); route(); Push.sync(); askPush(); checkNews(); await load(true);
   if (joined) {
     await seatsReady;
     $('fMsg').textContent = `반갑습니다. 닉네임은 '${me.nickname}'이고 마이페이지에서 바꿀 수 있습니다. ` + (mySeat ? `${mySeat}번 자리에 연결됐습니다. 테두리가 진한 모니터를 눌러 사진을 붙여넣어 보세요.` : '자리가 연결되지 않았으니 관리자에게 알려 주세요.');
@@ -292,8 +292,44 @@ async function refresh() {
     if (isNew && scrollY > 400) { waiting = next; $('fresh').hidden = false; } else apply(next);
   } catch { /* 다음 차례에 다시 한다 */ } finally { polling = false; }
 }
-setInterval(refresh, 60000);
-document.addEventListener('visibilitychange', refresh); addEventListener('focus', refresh);
+const tick = () => { checkNews(); refresh(); };
+setInterval(tick, 60000);
+document.addEventListener('visibilitychange', tick); addEventListener('focus', tick);
+
+// ── 알림 종: 마지막으로 확인한 뒤 올라온 남의 글. 관리자에게는 새 의견과 버그 제보도 ──
+let news = [], newsBusy = false;
+const mark = (k, v) => { try { const key = `${k}:${user.id}`; return v === undefined ? +localStorage.getItem(key) || 0 : localStorage.setItem(key, v); } catch { return 0; } };
+async function checkNews() {
+  if (newsBusy || !me || me.banned || document.hidden) return;
+  newsBusy = true;
+  try {
+    const got = [];
+    const top = (await run(sb.from('posts').select('id').order('id', { ascending: false }).limit(1)))[0]?.id || 0;
+    if (!mark('seenPost')) mark('seenPost', top || -1);   // 처음에는 지금까지의 글을 본 것으로 친다
+    else if (top > mark('seenPost')) for (const p of await run(sb.from('posts').select('id,author,kind,title,created_at,author_name,profiles!posts_author_fkey(nickname)').gt('id', mark('seenPost')).order('id', { ascending: false }).limit(30)))
+      if (p.author !== user.id) got.push({ at: p.created_at, post: p.id, title: p.title, sub: `${KIND[p.kind]}, ${p.author_name || p.profiles.nickname}` });
+    if (me.is_admin) {
+      const fTop = (await run(sb.from('feedback').select('id').order('id', { ascending: false }).limit(1)))[0]?.id || 0;
+      if (!mark('seenFb')) mark('seenFb', fTop || -1);
+      else if (fTop > mark('seenFb')) for (const f of await run(sb.from('feedback').select('id,type,body,created_at').gt('id', mark('seenFb')).order('id', { ascending: false }).limit(30)))
+        got.push({ at: f.created_at, fb: f.id, title: f.body, sub: f.type === '버그' ? '버그 제보' : `의견 (${f.type})` });
+    }
+    news = got.sort((a, b) => b.at < a.at ? -1 : 1);
+    $('bellN').hidden = !news.length; $('bellN').textContent = news.length > 9 ? '9+' : news.length;
+    $('bell').setAttribute('aria-label', news.length ? `알림, 새 소식 ${news.length}개` : '알림');
+  } catch { /* 다음 차례에 다시 한다 */ } finally { newsBusy = false; }
+}
+$('bell').onclick = () => {
+  const list = el('div', { className: 'news' }, ...news.map(n => el('button', { type: 'button', onclick: () => { d.close(); n.post ? go('p', n.post) : (location.href = '/admin'); } }, el('span', { textContent: n.title.length > 60 ? n.title.slice(0, 60) + '…' : n.title }), el('small', { textContent: `${n.sub}, ${when(n.at)}` }))));
+  const d = el('dialog', { onclose: () => d.remove() }, el('div', { className: 'top' }, el('h2', { textContent: '알림' }), iconBtn('x', '닫기', () => d.close())),
+    news.length ? list : el('p', { className: 'empty', style: 'padding:28px 0', textContent: '새 소식이 없습니다.' }),
+    el('p', { className: 'note', style: 'margin-top:12px', textContent: '앱을 닫아 둬도 받으려면 마이페이지에서 새 글 알림을 켜 주세요.' }));
+  document.body.append(d); d.showModal();
+  // 열어 봤으면 읽은 것으로 친다
+  const p = Math.max(0, ...news.filter(n => n.post).map(n => n.post)), f = Math.max(0, ...news.filter(n => n.fb).map(n => n.fb));
+  if (p) mark('seenPost', p); if (f) mark('seenFb', f);
+  $('bellN').hidden = true; $('bell').setAttribute('aria-label', '알림');
+};
 $('fresh').onclick = () => { if (waiting) apply(waiting); scrollTo({ top: 0, behavior: 'smooth' }); };
 
 // ── 글 보기 ──
@@ -365,10 +401,17 @@ function thumbs() {
   if (vid) $('pick').before(el('div', { className: 'vt' }, ...(vid.src || urls.get(vid.poster) ? [el('img', { src: vid.src || urls.get(vid.poster), alt: '' })] : []), el('button', { type: 'button', className: 'x', onclick: () => { vid = null; thumbs(); }, title: '빼기', ariaLabel: '영상 빼기' }, icon('x'))));
   $('pick').hidden = pics.length >= 4 && !!vid; $('paste').hidden = pics.length >= 4 || !navigator.clipboard?.read || PC;   // PC에서는 Ctrl+V로 붙여넣는다
 }
-const syncKind = () => { $('closeL').hidden = new FormData($('pform')).get('kind') !== 'ask'; };
+// 만든 것과 참여 요청은 실명이 기본, 자유는 닉네임이 기본이다. 직접 바꾼 뒤에는 건드리지 않는다
+let realTouched = false;
+const syncKind = () => {
+  const k = new FormData($('pform')).get('kind'); $('closeL').hidden = k !== 'ask';
+  if (!realTouched) $('real').checked = k !== 'free';
+  $('realN').textContent = k === 'free' ? '(자유는 닉네임이 기본)' : '(끄면 닉네임으로 올라갑니다)';
+};
+$('real').onchange = () => { realTouched = true; };
 function compose(p) {
   if (p || editing) {   // 새 글은 쓰다 닫아도 내용이 남아 있다
-    $('pform').reset(); pics = []; vid = p?.video ? { path: p.video, poster: p.poster } : null;
+    $('pform').reset(); pics = []; vid = p?.video ? { path: p.video, poster: p.poster } : null; realTouched = !!p;
     if (p) {
       document.querySelector(`[name=kind][value=${p.kind}]`).checked = true;
       $('title').value = p.title; $('body').value = p.body; $('link').value = p.link || ''; $('closes').value = p.closes_on || ''; $('real').checked = !!p.real;
@@ -480,7 +523,7 @@ $('pform').onsubmit = async e => {
       dropFiles(editing.images.filter(i => !images.includes(i)));
       if (editing.video && editing.video !== video) dropVideo(editing);
     } else await run(sb.from('posts').insert(row));
-    const id = editing?.id; editing = null; $('pform').reset(); pics = []; vid = null; $('pMsg').textContent = ''; $('pdlg').close();
+    const id = editing?.id; editing = null; $('pform').reset(); pics = []; vid = null; realTouched = false; $('pMsg').textContent = ''; $('pdlg').close();
     if (id) show(id); else if ($('feed').hidden) route(); load(true);
   } catch (err) { dropFiles(added); if (addedVideo) sb.storage.from('videos').remove([addedVideo]).catch(() => {}); $('pMsg').textContent = err.message; }
   $('pGo').disabled = false;
