@@ -1,0 +1,31 @@
+// 화면은 네트워크 우선(새 배포가 바로 보임), 끊기거나 3초 넘게 느리면 저장본 사용
+const CACHE = 'timetable-v1';
+const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+
+self.addEventListener('install', e => e.waitUntil(
+  caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
+
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+
+async function page(req, e) {
+  const c = await caches.open(CACHE);
+  const net = fetch(req).then(async r => { if (r.ok) await c.put('/', r.clone()); return r; });
+  e.waitUntil(net.catch(() => {}));
+  const slow = new Promise(f => setTimeout(f, 3000)).then(() => c.match('/'));
+  try { return (await Promise.race([net, slow])) || await net; }
+  catch { return (await c.match('/')) || Response.error(); }
+}
+async function asset(req) {
+  const c = await caches.open(CACHE), hit = await c.match(req);
+  if (hit) return hit;
+  const r = await fetch(req);
+  if (r.ok) c.put(req, r.clone());
+  return r;
+}
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.pathname.startsWith('/api/')) return;   // 의견은 항상 서버에서
+  if (e.request.mode === 'navigate') e.respondWith(page(e.request, e));
+  else if (u.origin === location.origin || u.host === 'cdn.jsdelivr.net') e.respondWith(asset(e.request));
+});
