@@ -22,8 +22,12 @@ async function start(joined) {
   if (!user) return gate('커뮤니티', '만든 것을 자랑하고, 설문이나 테스트를 부탁하며 서로 피드백하는 19회차 게시판입니다.', { join: true });
   if (me.banned) return gate('이용이 제한되었습니다', '관리자에게 문의해 주세요.', { out: true });
   $('gate').hidden = true; $('who').textContent = me.nickname;
-  route(); loadSeats(); await load(true);
-  if (joined) $('fMsg').textContent = `반갑습니다. 닉네임은 '${me.nickname}'입니다. 맨 아래에서 바꿀 수 있습니다.`;
+  route(); const placed = loadSeats(); await load(true);
+  if (joined) {
+    await placed;
+    const seat = seats.find(x => x.id === user.id)?.seat;
+    $('fMsg').textContent = `반갑습니다. 닉네임은 '${me.nickname}'이고 맨 아래에서 바꿀 수 있습니다. ` + (seat ? `${seat}번 자리에 연결됐고, 글에 사진을 올리면 그 칸에 보입니다.` : '자리가 연결되지 않았으니 관리자에게 알려 주세요.');
+  }
 }
 
 function route() {
@@ -53,14 +57,8 @@ async function loadSeats() {
   const cap = (t, c) => el('small', { textContent: t, style: 'grid-column:' + c });
   $('seats').replaceChildren(cap('1팀', '1/4'), cap('2팀', '5/9'), ...TEAMS.flatMap((row, i) => row.map((n, k) => { const t = tile(n); t.style.gridArea = `${2 + (i >> 1)} / ${(i % 2 ? 5 : 1) + k}`; return t; })));
 }
-async function sit(n) {
-  if (seats.some(x => x.id === user.id)) { $('fMsg').textContent = '지정석이라 자리는 관리자만 바꿀 수 있습니다.'; return; }
-  if (!await confirmBox(`${n}번이 내 자리가 맞나요? 고른 뒤에는 관리자만 바꿀 수 있습니다. 이 칸에 닉네임과 사진이 보여서 누구인지 알 수 있습니다.`, '내 자리로', false)) return;
-  try {
-    const r = await run(sb.rpc('set_seat', { n }));
-    $('fMsg').textContent = r === 'ok' ? `${n}번 자리로 정했습니다. 글에 사진을 올리면 이 칸에 보입니다.` : r === 'taken' ? '이미 다른 사람이 고른 자리입니다. 잘못됐다면 관리자에게 알려 주세요.' : '지정석이라 자리는 관리자만 바꿀 수 있습니다.';
-  } catch (e) { $('fMsg').textContent = e.message; }
-  loadSeats();
+function sit(n) {
+  $('fMsg').textContent = seats.some(x => x.id === user.id) ? `${n}번은 아직 가입하지 않은 자리입니다.` : `${n}번은 지정석입니다. 본인 자리라면 관리자에게 연결해 달라고 알려 주세요.`;
 }
 async function showSeat(n) {
   const key = openId = 's' + n; $('feed').hidden = true; $('view').hidden = false; scrollTo(0, 0);
