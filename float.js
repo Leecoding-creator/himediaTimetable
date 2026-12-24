@@ -7,10 +7,7 @@
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11V6.500A2.500 2.500 0 0 0 17.500 4h-11A2.500 2.500 0 0 0 4 6.500v9A2.500 2.500 0 0 0 6.500 18H10"/><rect x="13" y="14" width="8" height="6" rx="1.500"/></svg>';
   const add = (doc, css) => { const s = doc.createElement('style'); s.textContent = css; doc.head.append(s); };
   add(document, `.pop{display:none!important}
-@media(min-width:1000px){.pop.ico{display:inline-flex!important}.pop[aria-pressed=true]{color:var(--accent)!important;font-weight:700}
-#nx{position:relative}
-.pop.hint{display:inline-flex!important;position:absolute;left:0;right:0;bottom:26px;align-items:center;justify-content:center;gap:7px;border:0;background:none;padding:0;color:var(--sub);font:inherit;font-size:14px;cursor:pointer}
-.pop.hint svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}}`);
+@media(min-width:1000px){.pop.ico{display:inline-flex!important}.pop[aria-pressed=true]{color:var(--accent)!important;font-weight:700}}`);
   const CSS = `*{box-sizing:border-box;margin:0}html,body{height:100%}
 body{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f3f5f6;color:#1b2527;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 4vw;padding:0 6vw;overflow:hidden;font-size:clamp(8px,min(4.1vw,17vh),30px);line-height:1.45;white-space:nowrap}
 body.live{background:#294b46;color:#fff}
@@ -24,7 +21,7 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, set = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* 저장이 막혀도 띄우기는 된다 */ } };
   const show = () => {
     const on = !!documentPictureInPicture.window;
-    btn.setAttribute('aria-pressed', on); btn.innerHTML = ICON; btn.append(page ? '위젯' : on ? '위젯 켜짐, 누르면 꺼집니다' : '누르면 위젯이 켜집니다');
+    btn.setAttribute('aria-pressed', on); btn.innerHTML = ICON; btn.append('위젯');
   };
   show();
 
@@ -60,7 +57,7 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
     if ((nx || btn).contains(e.target) || documentPictureInPicture.window || innerWidth < 1000 || get('widget') !== 'on') return;
     open();
   });
-  page ? page.prepend(btn) : nx?.append(btn);
+  if (page) page.prepend(btn);   // 메인에서는 안내 문구 없이 네모를 누르면 켜지고 꺼진다
   // 창을 띄운 채 다른 화면으로 가면 창이 닫히므로, 그동안은 새 탭에서 연다
   document.addEventListener('click', e => {
     const a = e.target.closest?.('a[href^="/"]');
