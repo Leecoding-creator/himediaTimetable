@@ -1,5 +1,5 @@
 // 화면은 네트워크 우선(새 배포가 바로 보임), 끊기거나 3초 넘게 느리면 저장본 사용
-const CACHE = 'timetable-v3';
+const CACHE = 'timetable-v5';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(
