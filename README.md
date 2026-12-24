@@ -24,6 +24,8 @@
 | `community.html`, `community.js` | 커뮤니티 |
 | `admin.html` | 관리자 페이지 |
 | `auth.js`, `app.css` | 커뮤니티·관리자 공용 |
+| `schedule.js` | 일정 데이터와 시간 계산 |
+| `float.js` | 다른 프로그램 위에 떠 있는 남은 시간 창 (데스크톱 크롬·엣지) |
 | `config.js` | Supabase 주소와 공개용 키 |
 | `supabase/*.sql` | 테이블, 권한(RLS), 함수 (번호 순서대로 실행) |
 | `supabase/functions/enter` | 입장·자동 가입, 비밀번호 초기화 서버 함수 |
@@ -32,7 +34,7 @@
 
 ## 일정 수정
 
-`index.html`의 `DATA`를 고칩니다. 날짜 뒤 `M`은 멘토링 데이(12~21시), `D`는 데모데이(11~17시), 없으면 강의(09~18시)입니다.
+`schedule.js`의 `DATA`를 고칩니다. 날짜 뒤 `M`은 멘토링 데이(12~21시), `D`는 데모데이(11~17시), 없으면 강의(09~18시)입니다.
 
 ## 배포
 
