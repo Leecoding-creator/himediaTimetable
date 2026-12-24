@@ -34,7 +34,7 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
     d.body.className = n.live ? (n.rest ? 'live rest' : 'live') : ''; d.body.replaceChildren(left, right);
   }
   async function open() {
-    let w; try { w = await documentPictureInPicture.requestWindow({ width: 340, height: 160, disallowReturnToOpener: true }); } catch (e) { console.error(e); return; }
+    let w; try { w = await documentPictureInPicture.requestWindow({ width: 340, height: 148, disallowReturnToOpener: true }); } catch (e) { console.error(e); return; }
     const d = w.document;
     for (const l of document.querySelectorAll('link[rel=stylesheet][href*=gowun]')) { const c = d.createElement('link'); c.rel = 'stylesheet'; c.crossOrigin = ''; c.href = l.href; d.head.append(c); }
     add(d, CSS); d.title = '지금 수업'; d.documentElement.lang = 'ko';
