@@ -29,14 +29,18 @@ async function start(joined) {
   }
 }
 
+// 제목 자리에 나오는 응원 글귀. 폰에서 한 줄에 들어가도록 11자 이하로 쓴다
+const CHEERS = ['개발 화이팅입니다', '오늘도 한 줄 더!', '버그는 결국 잡힙니다', '에러도 실력입니다', '천천히 가도 됩니다', '잘하고 있어요', '물 한 잔 마셔요', '저장은 하셨죠?',
+  '일단 돌아가면 성공', '오늘도 수고했어요', '스트레칭 한번 해요', '될 때까지 해봐요', '빨간 줄도 괜찮아요', '질문은 좋은 거예요', '작은 성공도 성공', '쉬어가도 괜찮아요', '배포는 용기입니다', '커밋하고 쉬어요', '어제보다 나아졌어요', '우리 반 최고!'];
+function cheer() { const now = $('cheer').textContent, l = CHEERS.filter(t => t !== now); $('cheer').textContent = l[Math.random() * l.length | 0]; }
 function route() {
   const q = new URLSearchParams(location.search);
-  $('mine').hidden = true;
+  $('mine').hidden = true; cheer();
   if (q.has('me')) showMe(); else show(+q.get('p') || null);
 }
 const go = (key, v) => { history.pushState({ in: true }, '', `?${key}=${v}`); route(); };
 const back = () => history.state?.in ? history.back() : home();
-const backButton = () => el('button', { className: 'plain', textContent: '뒤로', onclick: back });
+const backButton = () => iconBtn('back', '뒤로', back, { style: 'margin-left:-11px' });
 async function showMe() {
   openId = 'me'; $('feed').hidden = $('view').hidden = true; $('mine').hidden = false; scrollTo(0, 0);
   $('who').textContent = me.nickname; $('mMsg').textContent = ''; $('mAdmin').hidden = !me.is_admin;
@@ -60,7 +64,7 @@ async function loadSeats() {
   drawSeats();
 }
 // 모니터 13대. 하나를 누르면 그 자리에서 커지고 나머지는 밀려난다. 다시 누르면 돌아간다
-const outLink = (key, text, className) => el('a', { href: links.get(key), target: '_blank', rel: 'noopener noreferrer', textContent: text, className });
+const outLink = (key, text, className) => el('a', { href: links.get(key), target: '_blank', rel: 'noopener noreferrer', className }, icon('note'), text);
 let peek = null, peekAt = 0, swiped = false;
 function drawSeats() {
   const box = $('seats');
@@ -74,13 +78,16 @@ function drawSeats() {
       b.dataset.n = n; box.append(b);
     }
     box.append(el('div', { className: 'bar' }));
-    new ResizeObserver(() => { box.classList.add('still'); place(); box.offsetWidth; box.classList.remove('still'); }).observe(box);
+    let lastW = 0;   // 폭이 바뀔 때만 다시 배치한다. 높이는 모니터가 움직이는 동안 계속 변하므로 무시
+    new ResizeObserver(() => { if (box.clientWidth === lastW) return; lastW = box.clientWidth; box.classList.add('still'); place(); box.offsetWidth; box.classList.remove('still'); }).observe(box);
   }
   for (const n of TEAMS.flat()) paint(n);
   place(); bar();
 }
+addEventListener('resize', () => { if ($('seats').childElementCount) place(); });
 function paint(n) {
   const b = document.querySelector(`.pc[data-n="${n}"]`), l = seatPics.get(n) || [], big = peek === n, p = l[big ? peekAt : 0];
+  clearTimeout(closing.get(n)); closing.delete(n); b.classList.remove('closing');
   b.classList.toggle('on', !!p); b.classList.toggle('me', n === mySeat); b.classList.toggle('big', big);
   b.setAttribute('aria-expanded', big); b.setAttribute('aria-label', `${n}번 자리${n === mySeat ? ', 내 자리' : ''}, ${l.length ? `사진 ${l.length}장` : '사진 없음'}`);
   const kids = [], src = p && (urls.get(thumb(p.path)) || urls.get(p.path));
@@ -94,7 +101,7 @@ function paint(n) {
 }
 function place() {
   const box = $('seats'), W = box.clientWidth; if (!W) return;
-  const g = 6, mid = 12, S = (W - g * 5 - mid) / 7, H = Math.max(40, S * .86), cap = 36, barH = 48, big = { w: W, h: W * .64 };
+  const g = 6, mid = 12, S = (W - g * 5 - mid) / 7, H = Math.max(40, S * .86), cap = 36, barH = 56, big = { w: W, h: Math.min(W * .64, Math.max(200, innerHeight - 370)) };
   const x = c => c * (S + g) + (c > 2 ? mid - g : 0);
   let y = cap;
   const caps = box.querySelectorAll('.cap');
@@ -112,26 +119,36 @@ function place() {
 }
 function bar() {
   const b = $('seats').lastChild, l = seatPics.get(peek) || [], p = l[peekAt], mine = peek === mySeat && peek !== null;
-  b.hidden = peek === null; b.replaceChildren(); if (peek === null) return;
-  const btn = (t, f, o = {}) => el('button', { className: 'plain', textContent: t, onclick: f, ...o });
-  if (l.length > 1) b.append(btn('이전', () => turn(-1)), el('span', { textContent: `${peekAt + 1} / ${l.length}` }), btn('다음', () => turn(1)));
+  b.classList.toggle('show', peek !== null); b.inert = peek === null;
+  if (peek === null) return;   // 내용은 남겨 두고 서서히 사라지게 한다
+  b.replaceChildren();
+  if (l.length > 1) b.append(iconBtn('prev', '이전 사진', () => turn(-1)), el('span', { textContent: `${peekAt + 1} / ${l.length}` }), iconBtn('next', '다음 사진', () => turn(1)));
   b.append(el('span', { style: 'flex:1' }));
-  if (links.has('seat' + peek)) b.append(outLink('seat' + peek, '노션', 'plain link'));
-  if (mine && navigator.clipboard?.read) b.append(btn('붙여넣기', async () => {
+  if (links.has('seat' + peek)) b.append(outLink('seat' + peek, '노션', 'ico link'));
+  if (mine && navigator.clipboard?.read) b.append(labelBtn('paste', '붙여넣기', async () => {
     try { const f = await readClipboard(); f.length ? addSeatPics(f) : say('복사된 사진이 없습니다. 사진을 복사한 뒤 눌러 주세요.'); }
     catch { say('붙여넣기가 허용되지 않았습니다. 브라우저에서 클립보드 사용을 허용해 주세요.'); }
   }, { id: 'seatPaste' }));
-  if (p && (mine || me.is_admin)) b.append(btn('삭제', async () => {
+  if (p && (mine || me.is_admin)) b.append(labelBtn('trash', '삭제', async () => {
     if (!await confirmBox('이 사진을 삭제할까요?', '삭제')) return;
     try { await dropFiles([p.path]); await run(sb.rpc('del_seat_pic', { pic: p.id })); say('사진을 삭제했습니다.'); } catch (e) { say(e.message); }
     peekAt = 0; seatsReady = loadSeats();
-  }, { className: 'plain del' }));
-  if (p) b.append(btn('확대', () => zoom(peek, p)));
+  }, { className: 'del' }));
+  if (p) b.append(labelBtn('zoom', '확대', () => zoom(peek, p)));
 }
 const say = t => { $('fMsg').textContent = t; };
+// 닫히는 모니터는 줄어드는 동안 보던 화면을 유지하고, 다 줄어든 뒤에 평소 모습으로 돌린다
+const closing = new Map();
+function shut(n) {
+  const b = document.querySelector(`.pc[data-n="${n}"]`);
+  b.classList.remove('big'); b.classList.add('closing'); b.setAttribute('aria-expanded', false);
+  clearTimeout(closing.get(n));
+  closing.set(n, setTimeout(() => { closing.delete(n); paint(n); }, 560));
+}
 function setPeek(n) {
   const old = peek; peek = n; peekAt = 0;
-  if (old !== null) paint(old);
+  $('seats').classList.toggle('calm', n === null);
+  if (old !== null) shut(old);
   if (n !== null) paint(n);
   place(); bar();
 }
@@ -226,15 +243,15 @@ async function show(id) {
       kids.push(el('a', { className: 'b go', href: p.link, target: '_blank', rel: 'noopener noreferrer' }, p.kind === 'ask' ? '참여하러 가기' : '링크 열기', el('small', { textContent: host })));
     }
     const mine = p.author === user.id, tools = el('div', { className: 'tools' });
-    if (mine) tools.append(el('button', { className: 'plain', textContent: '수정', onclick: () => compose(p) }));
-    if (mine || me.is_admin) tools.append(el('button', { className: 'plain del', textContent: '삭제', onclick: () => removePost(p, msg) }));
+    if (mine) tools.append(labelBtn('pen', '수정', () => compose(p)));
+    if (mine || me.is_admin) tools.append(labelBtn('trash', '삭제', () => removePost(p, msg), { className: 'del' }));
     kids.push(tools, msg, el('h2', { textContent: `댓글 ${cs.length}` }));
     for (const c of cs) {
       const m = el('div', { className: 'meta' }, el('span', { textContent: `${c.profiles.nickname}, ${when(c.created_at)}` }));
-      if (c.author === user.id || me.is_admin) m.append(el('button', { className: 'plain', textContent: '삭제', onclick: async () => {
+      if (c.author === user.id || me.is_admin) m.append(iconBtn('trash', '댓글 삭제', async () => {
         if (!await confirmBox('댓글을 삭제할까요?', '삭제')) return;
         try { await run(sb.from('comments').delete().eq('id', c.id)); show(id); load(true); } catch (e) { msg.textContent = e.message; }
-      } }));
+      }));
       kids.push(el('div', { className: 'cm' }, m, el('p', { textContent: c.body })));
     }
     const ta = el('textarea', { maxLength: 500, required: true, placeholder: '댓글' }), go = el('button', { className: 'b', textContent: '댓글 남기기' });
@@ -261,7 +278,7 @@ async function removePost(p, msg) {
 // ── 글쓰기 ──
 function thumbs() {
   document.querySelectorAll('#thumbs>div').forEach(x => x.remove());
-  pics.forEach(p => $('pick').before(el('div', {}, el('img', { src: p.src, alt: '' }), el('button', { type: 'button', className: 'x', onclick: () => { pics = pics.filter(q => q !== p); thumbs(); } }, el('span', { textContent: '빼기' })))));
+  pics.forEach(p => $('pick').before(el('div', {}, el('img', { src: p.src, alt: '' }), el('button', { type: 'button', className: 'x', onclick: () => { pics = pics.filter(q => q !== p); thumbs(); } , title: '빼기', ariaLabel: '사진 빼기' }, icon('x')))));
   $('pick').hidden = pics.length >= 4; $('paste').hidden = pics.length >= 4 || !navigator.clipboard?.read;
 }
 const syncKind = () => { $('closeL').hidden = new FormData($('pform')).get('kind') !== 'ask'; };
@@ -349,6 +366,7 @@ $('out').onclick = () => signOut('/');
 $('gOut').onclick = () => signOut('/community');
 $('toMe').onclick = () => go('me', 1);
 $('mBack').onclick = back;
+$('cheer').onclick = cheer;
 $('pwc').onclick = async () => { if (await changePassword()) { $('mMsg').textContent = '비밀번호를 바꿨습니다.'; scrollTo(0, 0); } };
 $('nickc').onclick = () => {
   const inp = el('input', { value: me.nickname, minLength: 2, maxLength: 12, required: true, autocomplete: 'off' }); inp.setAttribute('aria-label', '닉네임');
@@ -365,7 +383,7 @@ $('nickc').onclick = () => {
     } catch (e) { msg.textContent = e.message; }
     dice.disabled = ok.disabled = false;
   };
-  const d = el('dialog', { onclose: () => d.remove() }, el('div', { className: 'top' }, el('h2', { textContent: '닉네임 변경' }), el('button', { className: 'plain', textContent: '닫기', onclick: () => d.close() })),
+  const d = el('dialog', { onclose: () => d.remove() }, el('div', { className: 'top' }, el('h2', { textContent: '닉네임 변경' }), iconBtn('x', '닫기', () => d.close())),
     el('form', { className: 'enter', onsubmit: e => { e.preventDefault(); save(inp.value); } }, inp, msg, el('div', { className: 'two', style: 'margin-top:0' }, dice, ok)));
   dice.onclick = () => save(null); document.body.append(d); d.showModal();
 };

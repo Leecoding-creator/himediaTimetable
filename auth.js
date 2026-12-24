@@ -1,6 +1,23 @@
 // 커뮤니티와 관리자 페이지가 함께 쓰는 로그인 처리
 const $ = id => document.getElementById(id);
 const el = (t, p, ...kids) => { const e = Object.assign(document.createElement(t), p); e.append(...kids); return e; };
+const ICON = {
+  back: '<path d="M19 12H5M11 5.500 4.500 12l6.500 6.500"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  prev: '<path d="M15 5l-7 7 7 7"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  note: '<path d="M6 3.500h8.500L19 8v12.500H6z"/><path d="M14 3.500V8.500h5M9 12.500h7M9 16.500h5"/>',
+  paste: '<rect x="5" y="4.500" width="14" height="16.500" rx="2.500"/><rect x="9" y="2.800" width="6" height="3.800" rx="1.200"/><path d="M12 10.500v6M9 13.500h6"/>',
+  trash: '<path d="M4.500 6.500h15M9.500 6.500v-2.500h5v2.500M6.500 6.500l1 14h9l1-14M10.200 10.500v6M13.800 10.500v6"/>',
+  zoom: '<path d="M14.500 4.500h5v5M19.500 4.500l-6 6M9.500 19.500h-5v-5M4.500 19.500l6-6"/>',
+  pen: '<path d="M4.500 19.500l1-4.500L16 4.500l3.500 3.500L9 18.500zM13.500 7l3.500 3.500"/>',
+  key: '<circle cx="8" cy="15.500" r="4"/><path d="M11 12.500l8-8M16 7.500l3 3"/>',
+  ban: '<circle cx="12" cy="12" r="8"/><path d="M6.500 6.500l11 11"/>',
+};
+const icon = n => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`; return t.content.firstChild; };
+// 아이콘만 있는 버튼 / 아이콘 아래 작은 글자가 있는 버튼
+function iconBtn(n, label, onclick, p = {}) { const b = el('button', { type: 'button', onclick, title: label, ...p, className: 'ib ' + (p.className || '') }, icon(n)); b.setAttribute('aria-label', label); return b; }
+const labelBtn = (n, label, onclick, p = {}) => el('button', { type: 'button', onclick, ...p, className: 'ico ' + (p.className || '') }, icon(n), label);
 const sb = window.SUPABASE?.url && window.supabase ? window.supabase.createClient(window.SUPABASE.url, window.SUPABASE.key, { auth: { flowType: 'pkce' } }) : null;
 const OFFLINE = '연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
 async function run(q) {   // supabase 응답의 오류를 한국어 메시지로

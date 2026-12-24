@@ -30,3 +30,9 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .ico{border:0;background:none;padding:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:48px;min-height:48px;color:var(--sub);font-size:12px;line-height:1.2;text-decoration:none;justify-self:start}
 .ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--sub);cursor:pointer}
+.ib svg{width:22px;height:22px}
+.ib svg,.ico svg,.i svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico.del,.ib.del{color:var(--red)}
+.ico{white-space:nowrap}
+.i{display:inline-flex;align-items:center;gap:6px}.i svg{width:18px;height:18px;flex:none}

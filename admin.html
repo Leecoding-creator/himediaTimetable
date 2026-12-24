@@ -28,6 +28,13 @@ select{width:auto!important}
 #mem .mem{flex-direction:column;align-items:flex-start;gap:6px}
 .mem{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 main{padding-bottom:calc(120px + var(--sb))}
+/* 데스크톱: 왼쪽에 의견, 오른쪽에 회원과 기록 */
+@media(min-width:1000px){
+  main{max-width:1240px;padding-inline:32px}
+  #panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+  #panel h2:first-child{margin-top:8px!important}
+  #act div{max-width:1176px;grid-template-columns:220px 220px}
+}
 </style>
 </head>
 <body>
@@ -36,14 +43,18 @@ main{padding-bottom:calc(120px + var(--sb))}
   <div id="login" style="max-width:360px;margin-top:16px" hidden></div>
   <p id="msg" class="msg" role="status">불러오는 중</p>
   <section id="panel" hidden>
-    <div class="top"><label class="all"><input type="checkbox" id="all">전체 선택</label><span style="display:flex;gap:16px"><button class="plain" id="pwc">내 비밀번호 변경</button><button class="plain" id="out">로그아웃</button></span></div>
+    <div>
+    <div class="top"><label class="all"><input type="checkbox" id="all">전체 선택</label><span style="display:flex;gap:16px"><button class="ico" id="pwc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.500" r="4"/><path d="M11 12.500l8-8M16 7.500l3 3"/></svg>비밀번호</button><button class="ico" id="out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.500H5.500v15H14M10 12h10M16.500 8.500 20 12l-3.500 3.500"/></svg>로그아웃</button></span></div>
     <div id="list"></div>
+    </div>
+    <div>
     <h2 style="margin:32px 0 8px">회원</h2>
     <div id="mem"></div>
-    <div class="top" style="margin-top:32px"><h2>기록</h2><button class="plain" id="lclr">모두 지우기</button></div>
+    <div class="top" style="margin-top:32px"><h2>기록</h2><button class="ico" id="lclr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 6.500h15M9.500 6.500v-2.500h5v2.500M6.500 6.500l1 14h9l1-14M10.200 10.500v6M13.800 10.500v6"/></svg>모두 지우기</button></div>
     <p class="note">30일이 지나면 자동으로 지워집니다.</p>
     <div id="log"></div>
     <button class="b line" id="lmore" style="width:100%;margin-top:12px" hidden>더 보기</button>
+    </div>
   </section>
 </main>
 <div id="act" hidden><div><button class="b red" id="del">삭제</button><button class="b" id="save">저장</button></div></div>
@@ -103,14 +114,14 @@ async function members() {
     sel.value = now || ''; sel.setAttribute('aria-label', `${m.name} 자리`);
     const tools = el('span', { className: 'mt' }, sel); row.append(tools);
     if (!m.is_admin) tools.append(
-      el('button', { className: 'plain', textContent: '비밀번호 초기화', onclick: async () => {
+      labelBtn('key', '비밀번호 초기화', async () => {
         if (!await confirmBox(`${m.name} 님의 비밀번호를 초기화할까요? 지금 비밀번호는 못 쓰게 되고 임시 비밀번호가 나옵니다.`, '초기화')) return;
         try { showPassword(m.name, (await server({ action: 'reset', target: m.id })).password); logs(true).catch(fail); } catch (e) { fail(e); scrollTo(0, 0); }
-      } }),
-      el('button', { className: 'plain', textContent: m.banned ? '차단 풀기' : '차단', onclick: async () => {
+      }),
+      labelBtn('ban', m.banned ? '차단 풀기' : '차단', async () => {
         if (!m.banned && !await confirmBox(`${m.name} 님을 차단할까요? 커뮤니티를 보거나 쓸 수 없게 됩니다.`, '차단')) return;
         act(async () => { await run(sb.rpc('admin_ban', { target: m.id, value: !m.banned })); await members(); await logs(true); }, m.banned ? '차단을 풀었습니다.' : '차단했습니다.');
-      } }));
+      }));
     return row;
   }));
 }
