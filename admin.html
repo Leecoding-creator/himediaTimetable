@@ -134,12 +134,12 @@ async function load() {
     const me = (await run(sb.rpc('me')))[0];
     if (!me?.is_admin) {
       $('login').hidden = true; $('msg').textContent = me ? '관리자 계정이 아닙니다.' : '없는 계정입니다.';
-      $('msg').append(' ', el('button', { className: 'plain', textContent: '로그아웃', onclick: signOut })); return;
+      $('msg').append(' ', el('button', { className: 'plain', textContent: '다른 이름으로 들어가기', onclick: () => signOut('/admin') })); return;
     }
     items = view(await run(sb.rpc('admin_feedback'))); screen(true); $('msg').textContent = `의견 ${items.length}개`; draw(); await members(); await logs(true);
   } catch (e) { fail(e); }
 }
-const signOut = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
+const signOut = async to => { await sb.auth.signOut({ scope: 'local' }); location.href = to; };
 $('lmore').onclick = () => logs(false).catch(fail);
 $('lclr').onclick = async () => { if (await confirmBox('기록을 모두 지울까요? 되돌릴 수 없습니다.', '지우기')) act(async () => { await run(sb.rpc('admin_logs_clear')); await logs(true); }, '기록을 지웠습니다.'); };
 $('pwc').onclick = async () => { if (await changePassword()) { $('msg').textContent = '비밀번호를 바꿨습니다.'; scrollTo(0, 0); } };
@@ -156,7 +156,7 @@ async function commit(body, done) {
     $('msg').textContent = done; draw(); scrollTo(0, 0);
   } catch (e) { fail(e); bar(); }
 }
-$('out').onclick = signOut;
+$('out').onclick = () => signOut('/');
 $('all').onchange = e => { picked = new Set(e.target.checked ? items.map(c => c.id) : []); draw(); };
 $('save').onclick = () => {
   const list = edited().map(c => ({ id: c.id, ...drafts.get(c.id) }));

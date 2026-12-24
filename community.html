@@ -20,6 +20,11 @@
 .seat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .seat img+span{position:absolute;left:0;bottom:0;background:rgb(0 0 0/.6);color:#fff;font-size:11px;line-height:1;padding:3px 5px;border-radius:0 6px 0 0}
 .seat.me{box-shadow:0 0 0 2.5px var(--accent)}
+.menu{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:12px}
+.menu>*{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;padding:0 16px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:16px;text-align:left;text-decoration:none}
+.menu>:first-child{border-top:0}
+.menu>:focus-visible{outline-offset:-3px}
+.menu .del{color:var(--red)}
 .shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0}
 .shots button{padding:0;border:0;background:var(--line);aspect-ratio:1;border-radius:10px;overflow:hidden}
 .view .shots img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:0;min-height:0}
@@ -68,17 +73,33 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
   </section>
 
   <section id="feed" hidden>
-    <div class="top"><h1>커뮤니티</h1><a class="ico" href="/" aria-label="시간표로 가기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14.2h3M8 17h6"/></svg>시간표</a></div>
+    <div class="top"><h1>커뮤니티</h1><nav style="display:flex;gap:4px"><button class="ico" id="toMe" aria-label="마이페이지"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4 20.5c.8-4 4-6 8-6s7.200 2 8 6"/></svg>마이</button><a class="ico" href="/" aria-label="시간표로 가기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14.2h3M8 17h6"/></svg>시간표</a></nav></div>
     <div id="seats" role="group" aria-label="자리별 갤러리"></div>
     <div class="tabs" id="tabs"><button data-k="" aria-pressed="true">전체</button><button data-k="share" aria-pressed="false">만든 것</button><button data-k="ask" aria-pressed="false">참여 요청</button></div>
     <p class="msg" id="fMsg" role="status"></p>
     <div id="list"></div>
     <button class="b line" id="more" hidden>더 보기</button>
-    <div class="note" style="margin-top:24px"><p>내 닉네임: <b id="who" style="color:var(--ink)"></b></p><span style="display:flex;flex-wrap:wrap;gap:0 18px"><button class="plain" id="nickc">닉네임 변경</button><button class="plain" id="pwc">비밀번호 변경</button><button class="plain" id="out">로그아웃</button><button class="plain" id="leave">탈퇴</button></span></div>
     <button class="b" id="write">글쓰기</button>
   </section>
 
   <section id="view" class="view" hidden></section>
+
+  <section id="mine" hidden>
+    <button class="plain" id="mBack">뒤로</button>
+    <p class="meta" id="mSeat" style="margin-top:4px"></p>
+    <h1 id="who"></h1>
+    <p class="msg" id="mMsg" role="status"></p>
+    <div class="menu">
+      <button id="mShots">내 갤러리</button>
+      <button id="nickc">닉네임 변경</button>
+      <button id="pwc">비밀번호 변경</button>
+      <a id="mAdmin" href="/admin" hidden>관리자 페이지</a>
+    </div>
+    <div class="menu">
+      <button id="out">로그아웃</button>
+      <button id="leave" class="del">탈퇴</button>
+    </div>
+  </section>
 </main>
 
 <dialog id="pdlg" aria-labelledby="pT">
