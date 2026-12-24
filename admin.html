@@ -156,7 +156,11 @@ $('cats').append(...[['', '전체'], ...CATS].map(([k, name]) => { const b = el(
 async function logs(reset) {
   const my = ++logSeq;
   for (const b of $('cats').children) b.setAttribute('aria-pressed', b.dataset.k === cat);
-  const got = await run(sb.rpc('admin_logs', { before: reset ? null : lastLog, acts: cat ? CATS.find(c => c[0] === cat)[2] : null }));
+  const before = reset ? null : lastLog, acts = cat ? CATS.find(c => c[0] === cat)[2] : null;
+  let got, full;
+  // 서버가 아직 종류별 조회를 모르면(012 적용 전) 전체를 받아 여기서 거른다
+  try { got = await run(sb.rpc('admin_logs', acts ? { before, acts } : { before })); full = got.length; }
+  catch (e) { if (!acts) throw e; const all = await run(sb.rpc('admin_logs', { before })); full = all.length; lastLog = all.at(-1)?.id; got = all.filter(l => acts.includes(l.action)); }
   if (my !== logSeq) return;   // 그사이 다른 종류를 눌렀으면 버린다
   if (reset) { $('log').replaceChildren(); lastDay = ''; }
   const today = kst(Date.now()).slice(0, 10), rows = [];
@@ -165,9 +169,9 @@ async function logs(reset) {
     if (day !== lastDay) { lastDay = day; rows.push(el('p', { className: 'day', textContent: (day === today ? '오늘, ' : '') + `${+day.slice(5, 7)}월 ${+day.slice(8)}일` })); }
     rows.push(el('div', { className: 'lg' }, el('time', { textContent: t.slice(11, 16) }), el('span', { className: 'tag ' + catOf(l.action), textContent: l.action }), el('b', { className: 'who', textContent: l.name }), ...(l.detail ? [el('small', { textContent: l.detail })] : [])));
   }
-  if (reset && !got.length) rows.push(el('p', { className: 'empty', textContent: '기록이 없습니다.' }));
+  if (reset && !got.length && full < 50) rows.push(el('p', { className: 'empty', textContent: '기록이 없습니다.' }));
   $('log').append(...rows);
-  lastLog = got.at(-1)?.id; $('lmore').hidden = got.length < 50;
+  lastLog = got.at(-1)?.id ?? lastLog; $('lmore').hidden = full < 50;
 }
 async function load() {
   if (!sb) { $('msg').textContent = window.supabase ? 'Supabase가 아직 연결되지 않았습니다.' : OFFLINE; return; }
