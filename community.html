@@ -54,6 +54,8 @@ a.cap{color:var(--accent)!important;font-weight:700;text-decoration:none;gap:6px
 .menu .del{color:var(--red)}
 #cheer{flex:1;min-width:0;font-size:clamp(18px,5.8vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;-webkit-user-select:none;user-select:none}
 #feed nav{flex:none}
+#feed>.top{position:relative}
+#cheer{min-height:1.5em}
 .tabs{display:flex;gap:8px;margin:8px 0 14px}
 .tabs button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:15px}
 .tabs [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
@@ -167,6 +169,7 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
 <script src="/vendor/supabase-2.121.0.js"></script>
 <script src="/config.js"></script>
 <script src="/auth.js"></script>
+<script src="/cheer.js"></script>
 <script src="/community.js"></script>
 </body>
 </html>

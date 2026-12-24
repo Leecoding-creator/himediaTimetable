@@ -26,6 +26,7 @@
 | `auth.js`, `app.css` | 커뮤니티·관리자 공용 |
 | `schedule.js` | 일정 데이터와 시간 계산 |
 | `float.js` | 다른 프로그램 위에 떠 있는 남은 시간 창 (데스크톱 크롬·엣지) |
+| `cheer.js` | 응원 글귀가 흩어지고 써지는 효과 |
 | `config.js` | Supabase 주소와 공개용 키 |
 | `supabase/*.sql` | 테이블, 권한(RLS), 함수 (번호 순서대로 실행) |
 | `supabase/functions/enter` | 입장·자동 가입, 비밀번호 초기화 서버 함수 |

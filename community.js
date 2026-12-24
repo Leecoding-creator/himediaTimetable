@@ -32,7 +32,11 @@ async function start(joined) {
 // 제목 자리에 나오는 응원 글귀. 폰에서 한 줄에 들어가도록 11자 이하로 쓴다
 const CHEERS = ['개발 화이팅입니다', '오늘도 한 줄 더!', '버그는 결국 잡힙니다', '에러도 실력입니다', '천천히 가도 됩니다', '잘하고 있어요', '물 한 잔 마셔요', '저장은 하셨죠?',
   '일단 돌아가면 성공', '오늘도 수고했어요', '스트레칭 한번 해요', '될 때까지 해봐요', '빨간 줄도 괜찮아요', '질문은 좋은 거예요', '작은 성공도 성공', '쉬어가도 괜찮아요', '배포는 용기입니다', '커밋하고 쉬어요', '어제보다 나아졌어요', '우리 반 최고!'];
-function cheer() { const now = $('cheer').textContent, l = CHEERS.filter(t => t !== now); $('cheer').textContent = l[Math.random() * l.length | 0]; }
+let cheerNow = '';
+function cheer() {
+  const l = CHEERS.filter(t => t !== cheerNow), next = l[Math.random() * l.length | 0];
+  requestAnimationFrame(() => { if ($('feed').hidden) return; cheerNow = next; rewrite($('cheer'), next); });   // 목록이 보일 때만 바꾼다
+}
 function route() {
   const q = new URLSearchParams(location.search);
   $('mine').hidden = true; cheer();
