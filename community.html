@@ -64,11 +64,11 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
     <div id="join" hidden></div>
     <p class="note" id="gN" hidden>본인 이름으로 들어오면(성은 빼도 됩니다) 지정석에 자동으로 연결됩니다. 처음이면 바로 가입되고, 다음부터는 로그인됩니다. 이름은 관리자만 볼 수 있고 다른 사람에게는 닉네임이 보이지만, 자리로 누구인지 알 수 있습니다. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요. 로그인과 글쓰기 기록은 관리자가 볼 수 있고 30일 뒤 지워집니다.</p>
     <button class="plain" id="gOut" hidden>다른 이름으로 들어가기</button>
-    <a class="plain" href="/">시간표로</a>
+    <a class="ico" href="/" aria-label="시간표로 가기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14.2h3M8 17h6"/></svg>시간표</a>
   </section>
 
   <section id="feed" hidden>
-    <div class="top"><h1>커뮤니티</h1><a class="plain" href="/">시간표로</a></div>
+    <div class="top"><h1>커뮤니티</h1><a class="ico" href="/" aria-label="시간표로 가기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14.2h3M8 17h6"/></svg>시간표</a></div>
     <div id="seats" role="group" aria-label="자리별 갤러리"></div>
     <div class="tabs" id="tabs"><button data-k="" aria-pressed="true">전체</button><button data-k="share" aria-pressed="false">만든 것</button><button data-k="ask" aria-pressed="false">참여 요청</button></div>
     <p class="msg" id="fMsg" role="status"></p>
