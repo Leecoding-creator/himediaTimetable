@@ -31,13 +31,17 @@ main{padding-bottom:calc(120px + var(--sb))}
 <body>
 <main>
   <div class="top"><h1>관리</h1><a class="plain" href="/">시간표로</a></div>
-  <button class="b" id="login" hidden>구글로 로그인</button>
+  <div id="login" style="max-width:360px;margin-top:16px" hidden></div>
   <p id="msg" class="msg" role="status">불러오는 중</p>
   <section id="panel" hidden>
-    <div class="top"><label class="all"><input type="checkbox" id="all">전체 선택</label><button class="plain" id="out">로그아웃</button></div>
+    <div class="top"><label class="all"><input type="checkbox" id="all">전체 선택</label><span style="display:flex;gap:16px"><button class="plain" id="pwc">내 비밀번호 변경</button><button class="plain" id="out">로그아웃</button></span></div>
     <div id="list"></div>
     <h2 style="margin:32px 0 8px">회원</h2>
     <div id="mem"></div>
+    <div class="top" style="margin-top:32px"><h2>기록</h2><button class="plain" id="lclr">모두 지우기</button></div>
+    <p class="note">30일이 지나면 자동으로 지워집니다.</p>
+    <div id="log"></div>
+    <button class="b line" id="lmore" style="width:100%;margin-top:12px" hidden>더 보기</button>
   </section>
 </main>
 <div id="act" hidden><div><button class="b red" id="del">삭제</button><button class="b" id="save">저장</button></div></div>
@@ -47,7 +51,8 @@ main{padding-bottom:calc(120px + var(--sb))}
 <script>
 const TYPES = ['디자인', '앱 개선'];
 let items = [], drafts = new Map(), picked = new Set();
-const view = l => l.map(c => ({ id: c.id, at: new Date(c.created_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' }), type: c.type, name: c.name, text: c.body, edited: c.edited }));
+const stamp = t => new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' });
+const view = l => l.map(c => ({ id: c.id, at: stamp(c.created_at), type: c.type, name: c.name, text: c.body, edited: c.edited }));
 function screen(on) { $('login').hidden = on; $('panel').hidden = $('act').hidden = !on; }
 const fail = e => { $('msg').textContent = e.message; };
 const edited = () => items.filter(c => { const d = drafts.get(c.id); return d && (d.text.trim() !== c.text || d.type !== c.type); });
@@ -79,30 +84,52 @@ function draw() {
   }) : [el('p', { className: 'empty', textContent: '아직 의견이 없습니다.' })]));
   bar();
 }
+const act = async (f, ok) => { try { await f(); if (ok) $('msg').textContent = ok; } catch (e) { fail(e); } if (ok || $('msg').textContent) scrollTo(0, 0); };
 async function members() {
   $('mem').replaceChildren(...(await run(sb.rpc('admin_members'))).map(m => {
-    const row = el('div', { className: 'mem' }, el('span', { className: 'who' }, el('b', { textContent: m.nickname + (m.is_admin ? ' (관리자)' : '') }), el('small', { textContent: m.email || '로그인 없이 이용' })));
-    if (!m.is_admin) row.append(el('button', { className: 'plain', textContent: m.banned ? '차단 풀기' : '차단', onclick: async () => {
-      if (!m.banned && !await confirmBox(`${m.nickname} 님을 차단할까요? 커뮤니티를 보거나 쓸 수 없게 됩니다.`, '차단')) return;
-      try { await run(sb.rpc('admin_ban', { target: m.id, value: !m.banned })); await members(); } catch (e) { fail(e); scrollTo(0, 0); }
-    } }));
+    const row = el('div', { className: 'mem' }, el('span', { className: 'who' }, el('b', { textContent: m.nickname + (m.is_admin ? ' (관리자)' : m.banned ? ' (차단됨)' : '') }), el('small', { textContent: '마지막 로그인 ' + (m.last_in ? stamp(m.last_in) : '없음') })));
+    if (!m.is_admin) row.append(el('span', { style: 'display:flex;gap:16px;flex:none' },
+      el('button', { className: 'plain', textContent: '비밀번호 초기화', onclick: async () => {
+        if (!await confirmBox(`${m.nickname} 님의 비밀번호를 초기화할까요? 지금 비밀번호는 못 쓰게 되고 임시 비밀번호가 나옵니다.`, '초기화')) return;
+        try { showPassword(m.nickname, (await server({ action: 'reset', target: m.id })).password); logs(true).catch(fail); } catch (e) { fail(e); scrollTo(0, 0); }
+      } }),
+      el('button', { className: 'plain', textContent: m.banned ? '차단 풀기' : '차단', onclick: async () => {
+        if (!m.banned && !await confirmBox(`${m.nickname} 님을 차단할까요? 커뮤니티를 보거나 쓸 수 없게 됩니다.`, '차단')) return;
+        act(async () => { await run(sb.rpc('admin_ban', { target: m.id, value: !m.banned })); await members(); await logs(true); }, m.banned ? '차단을 풀었습니다.' : '차단했습니다.');
+      } })));
     return row;
   }));
+}
+function showPassword(name, pw) {
+  const ok = el('button', { className: 'b', textContent: '닫기', style: 'width:100%;margin-top:16px', onclick: () => d.close() });
+  const d = el('dialog', { onclose: () => d.remove() }, el('h2', { textContent: `${name} 님의 임시 비밀번호` }), el('p', { textContent: pw, style: 'font-size:28px;font-weight:700;margin:12px 0;user-select:all' }), el('p', { className: 'note', textContent: '지금만 볼 수 있습니다. 본인에게 전달하고, 들어온 뒤 비밀번호를 바꾸게 해 주세요.' }), ok);
+  document.body.append(d); d.showModal();
+}
+let lastLog = null;
+async function logs(reset) {
+  const got = await run(sb.rpc('admin_logs', { before: reset ? null : lastLog }));
+  const rows = got.map(l => el('div', { className: 'mem' }, el('span', { className: 'who' }, el('b', { textContent: `${l.name}, ${l.action}` }), el('small', { textContent: stamp(l.at) + (l.detail ? ', ' + l.detail : '') }))));
+  if (reset) $('log').replaceChildren(...rows); else $('log').append(...rows);
+  lastLog = got.at(-1)?.id; $('lmore').hidden = got.length < 50;
 }
 async function load() {
   if (!sb) { $('msg').textContent = window.supabase ? 'Supabase가 아직 연결되지 않았습니다.' : OFFLINE; return; }
   const { data } = await sb.auth.getSession();
-  if (!data.session) { screen(false); $('msg').textContent = '관리자로 지정된 구글 계정으로 로그인해 주세요.'; return; }
+  if (!data.session) { screen(false); $('msg').textContent = '관리자로 지정된 이름으로 들어와 주세요.'; return; }
   try {
     const me = (await run(sb.rpc('me')))[0];
     if (!me?.is_admin) {
-      $('msg').textContent = me ? '관리자 계정이 아닙니다.' : '커뮤니티에서 초대 코드로 먼저 가입해 주세요.';
+      $('login').hidden = true; $('msg').textContent = me ? `${me.nickname} 이름은 관리자가 아닙니다.` : '없는 계정입니다.';
       $('msg').append(' ', el('button', { className: 'plain', textContent: '로그아웃', onclick: signOut })); return;
     }
-    items = view(await run(sb.rpc('admin_feedback'))); screen(true); $('msg').textContent = `의견 ${items.length}개`; draw(); await members();
+    items = view(await run(sb.rpc('admin_feedback'))); screen(true); $('msg').textContent = `의견 ${items.length}개`; draw(); await members(); await logs(true);
   } catch (e) { fail(e); }
 }
 const signOut = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
+$('lmore').onclick = () => logs(false).catch(fail);
+$('lclr').onclick = async () => { if (await confirmBox('기록을 모두 지울까요? 되돌릴 수 없습니다.', '지우기')) act(async () => { await run(sb.rpc('admin_logs_clear')); await logs(true); }, '기록을 지웠습니다.'); };
+$('pwc').onclick = async () => { if (await changePassword()) { $('msg').textContent = '비밀번호를 바꿨습니다.'; scrollTo(0, 0); } };
+if (sb) enterForm($('login'), load);
 async function commit(body, done) {
   $('del').disabled = $('save').disabled = true; $('msg').textContent = '저장하는 중';
   try {
@@ -115,7 +142,6 @@ async function commit(body, done) {
     $('msg').textContent = done; draw(); scrollTo(0, 0);
   } catch (e) { fail(e); bar(); }
 }
-$('login').onclick = () => login().catch(fail);
 $('out').onclick = signOut;
 $('all').onchange = e => { picked = new Set(e.target.checked ? items.map(c => c.id) : []); draw(); };
 $('save').onclick = () => {

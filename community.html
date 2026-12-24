@@ -50,15 +50,9 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
 <body>
 <main>
   <section id="gate" class="gate"><h1 id="gT">커뮤니티</h1><p id="gP">불러오는 중</p>
-    <form id="join" class="gate" style="margin:0;width:100%" hidden>
-      <input id="code" aria-label="초대 코드" placeholder="초대 코드" autocomplete="off" autocapitalize="none" required>
-      <input id="nick" aria-label="닉네임" placeholder="닉네임 (2~12자)" minlength="2" maxlength="12" autocomplete="off" required>
-      <p class="note">로그인 없이 이 기기에서 바로 쓸 수 있습니다. 다른 사람에게는 닉네임만 보입니다.</p>
-      <button class="b" id="joinB">들어가기</button>
-    </form>
-    <p class="msg" id="gMsg" role="status"></p>
-    <div id="gG" style="display:grid;gap:8px" hidden><button class="b line" id="gLogin">구글로 로그인 (선택)</button><p class="note">폰을 바꾸거나 브라우저 기록을 지워도 이어서 쓸 수 있습니다. 이메일은 관리자만 볼 수 있습니다.</p></div>
-    <button class="plain" id="gOut" hidden>다른 계정으로 로그인</button>
+    <div id="join" hidden></div>
+    <p class="note" id="gN" hidden>처음 쓰는 이름이면 바로 가입되고, 있는 이름이면 로그인됩니다. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요. 로그인과 글쓰기 기록은 관리자가 볼 수 있고 30일 뒤 지워집니다.</p>
+    <button class="plain" id="gOut" hidden>다른 이름으로 들어가기</button>
     <a class="plain" href="/">시간표로</a>
   </section>
 
@@ -68,7 +62,7 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
     <p class="msg" id="fMsg" role="status"></p>
     <div id="list"></div>
     <button class="b line" id="more" hidden>더 보기</button>
-    <div class="top note" style="margin-top:24px"><span id="who"></span><span style="display:flex;gap:16px"><button class="plain" id="out">로그아웃</button><button class="plain" id="leave">탈퇴</button></span></div>
+    <div class="top note" style="margin-top:24px"><span id="who"></span><span style="display:flex;gap:16px"><button class="plain" id="pwc">비밀번호 변경</button><button class="plain" id="out">로그아웃</button><button class="plain" id="leave">탈퇴</button></span></div>
     <button class="b" id="write">글쓰기</button>
   </section>
 

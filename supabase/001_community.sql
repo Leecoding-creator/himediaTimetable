@@ -1,4 +1,4 @@
--- himediaTimetable 커뮤니티 + 의견 (Supabase SQL Editor에서 한 번 실행)
+-- himediaTimetable 커뮤니티 + 의견 (001, 002 순서로 실행)
 -- 원칙: 브라우저에 공개되는 키로 접속하므로, 모든 제한은 여기(DB)에서 건다.
 
 create schema if not exists private;
@@ -200,5 +200,3 @@ create policy "posts 본인 폴더에 올리기" on storage.objects for insert t
 create policy "posts 본인 또는 관리자 삭제" on storage.objects for delete to authenticated
   using (bucket_id = 'posts' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select private.is_admin())));
 
--- 마지막으로 아래 줄의 값을 바꿔 따로 실행한다. 바꾼 값은 저장소에 올리지 않는다.
--- insert into private.settings (invite_code, admin_email) values ('초대코드', '관리자구글이메일');

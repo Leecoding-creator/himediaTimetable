@@ -1,29 +1,27 @@
 const PAGE = 15, KIND = { share: '만든 것', ask: '참여 요청' };
 const COLS = 'id,author,kind,title,body,link,images,closes_on,created_at,updated_at,profiles!posts_author_fkey(nickname),comments(count)';
-let google = false, user = null, me = null, kind = '', posts = [], openId = null, editing = null, pics = [], seq = 0;
+let user = null, me = null, kind = '', posts = [], openId = null, editing = null, pics = [], seq = 0;
 const urls = new Map();   // 사진 경로 → 서명된 주소
 const isUrl = s => { try { return !!new URL(s); } catch { return false; } };
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
-function gate(title, text, { login = false, join = false, out = false } = {}) {
+function gate(title, text, { join = false, out = false } = {}) {
   $('gate').hidden = false; $('feed').hidden = $('view').hidden = true;
-  $('gT').textContent = title; $('gP').textContent = text; $('gMsg').textContent = '';
-  $('gG').hidden = !(login && google); $('join').hidden = !join; $('gOut').hidden = !out;
+  $('gT').textContent = title; $('gP').textContent = text;
+  $('join').hidden = $('gN').hidden = !join; $('gOut').hidden = !out;
 }
-async function start() {
+async function start(joined) {
   if (!sb) return gate('커뮤니티', window.supabase ? '아직 준비 중입니다.' : OFFLINE);
   const { data } = await sb.auth.getSession();
   user = data.session?.user || null;
-  if (!user) {
-    google = await fetch(window.SUPABASE.url + '/auth/v1/settings', { headers: { apikey: window.SUPABASE.key } }).then(r => r.json()).then(s => !!s.external?.google).catch(() => false);
-    return gate('커뮤니티', '만든 것을 자랑하고, 설문이나 테스트를 부탁하는 19회차 게시판입니다.', { login: true, join: true });
-  }
-  try { me = (await run(sb.rpc('me')))[0]; } catch (e) { return gate('커뮤니티', e.message, { out: true }); }
-  if (!me) return gate('처음 오셨네요', '반에서 받은 초대 코드와 쓸 닉네임을 적어 주세요.', { join: true, out: true });
+  if (user) try { me = (await run(sb.rpc('me')))[0]; } catch (e) { return gate('커뮤니티', e.message, { out: true }); }
+  if (user && !me) { await sb.auth.signOut({ scope: 'local' }); user = null; }   // 탈퇴했거나 지워진 계정
+  if (!user) return gate('커뮤니티', '만든 것을 자랑하고, 설문이나 테스트를 부탁하며 서로 피드백하는 19회차 게시판입니다.', { join: true });
   if (me.banned) return gate('이용이 제한되었습니다', '관리자에게 문의해 주세요.', { out: true });
-  $('gate').hidden = true; $('who').textContent = me.nickname; $('out').textContent = user.is_anonymous ? '나가기' : '로그아웃';
+  $('gate').hidden = true; $('who').textContent = me.nickname;
   const id = +new URLSearchParams(location.search).get('p');
-  show(id || null); load(true);
+  show(id || null); await load(true);
+  if (joined) $('fMsg').textContent = `${me.nickname} 이름으로 가입했습니다. 다음에도 같은 이름과 비밀번호로 들어오세요.`;
 }
 
 // ── 목록 ──
@@ -187,23 +185,9 @@ $('pform').onsubmit = async e => {
 };
 
 // ── 버튼 ──
-$('gLogin').onclick = () => login().catch(e => { $('gMsg').textContent = e.message; });
-$('join').onsubmit = async e => {
-  e.preventDefault(); $('joinB').disabled = true;
-  try {
-    if (!user) user = (await run(sb.auth.signInAnonymously())).user;
-    const r = await run(sb.rpc('join_class', { code: $('code').value, nick: $('nick').value }));
-    if (r === 'ok') await start();
-    else $('gMsg').textContent = { code: '초대 코드가 맞지 않습니다.', nick: '닉네임은 2~12자로 적어 주세요.', taken: '이미 쓰는 닉네임입니다.', locked: '여러 번 틀렸습니다. 1시간 뒤에 다시 해 주세요.' }[r] || '다시 로그인해 주세요.';
-  } catch (err) { $('gMsg').textContent = err.message; }
-  $('joinB').disabled = false;
-};
 const signOut = async () => { await sb.auth.signOut({ scope: 'local' }); location.href = location.pathname; };
-$('gOut').onclick = signOut;
-$('out').onclick = async () => {
-  if (user.is_anonymous && !await confirmBox('로그인 없이 쓰는 중이라, 나가면 이 닉네임으로 다시 들어올 수 없고 내 글을 고치거나 지울 수 없습니다. 나갈까요?', '나가기')) return;
-  signOut();
-};
+$('out').onclick = $('gOut').onclick = signOut;
+$('pwc').onclick = async () => { if (await changePassword()) { $('fMsg').textContent = '비밀번호를 바꿨습니다.'; scrollTo(0, 0); } };
 $('leave').onclick = async () => {
   if (!await confirmBox('탈퇴하면 내 글, 댓글, 사진이 모두 삭제되고 되돌릴 수 없습니다. 탈퇴할까요?', '탈퇴')) return;
   try {
@@ -220,4 +204,5 @@ $('more').onclick = () => load(false);
 $('write').onclick = () => compose(null);
 $('pX').onclick = () => $('pdlg').close();
 addEventListener('popstate', () => { if (me && !me.banned) show(+new URLSearchParams(location.search).get('p') || null); });
+if (sb) enterForm($('join'), start);
 start();
