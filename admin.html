@@ -81,7 +81,7 @@ function draw() {
 }
 async function members() {
   $('mem').replaceChildren(...(await run(sb.rpc('admin_members'))).map(m => {
-    const row = el('div', { className: 'mem' }, el('span', { className: 'who' }, el('b', { textContent: m.nickname + (m.is_admin ? ' (관리자)' : '') }), el('small', { textContent: m.email })));
+    const row = el('div', { className: 'mem' }, el('span', { className: 'who' }, el('b', { textContent: m.nickname + (m.is_admin ? ' (관리자)' : '') }), el('small', { textContent: m.email || '로그인 없이 이용' })));
     if (!m.is_admin) row.append(el('button', { className: 'plain', textContent: m.banned ? '차단 풀기' : '차단', onclick: async () => {
       if (!m.banned && !await confirmBox(`${m.nickname} 님을 차단할까요? 커뮤니티를 보거나 쓸 수 없게 됩니다.`, '차단')) return;
       try { await run(sb.rpc('admin_ban', { target: m.id, value: !m.banned })); await members(); } catch (e) { fail(e); scrollTo(0, 0); }

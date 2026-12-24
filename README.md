@@ -8,7 +8,7 @@
 - **하루 시간표**: 위쪽 네모를 누르면 열림. 버튼, 스와이프, 달력으로 날짜 이동
 - **웹앱(PWA)**: 홈 화면에 설치, 인터넷 없이도 시간표 확인 가능
 - **의견 남기기**: 왼쪽 아래 버튼. 로그인 없이 작성, 이름은 선택이며 관리자만 볼 수 있음
-- **커뮤니티** (`/community`): 구글 로그인과 초대 코드로 가입. 만든 것 공유, 설문·테스트 참여 요청, 사진 4장, 링크, 댓글
+- **커뮤니티** (`/community`): 초대 코드와 닉네임으로 이용(로그인 불필요, 구글 로그인은 선택). 만든 것 공유, 설문·테스트 참여 요청, 사진 4장, 링크, 댓글
 - **관리자** (`/admin`): 관리자 구글 계정으로 로그인. 의견 일괄 수정·삭제, 회원 차단. 글과 댓글은 커뮤니티에서 삭제
 
 시간은 접속 기기와 관계없이 한국 시간 기준입니다.
@@ -39,7 +39,7 @@
 ## Supabase 설정 (처음 한 번)
 
 1. SQL Editor에서 `supabase/schema.sql` 실행 후, 맨 아래 주석의 `insert`에 초대 코드와 관리자 이메일을 넣어 실행
-2. Authentication → Sign In / Providers에서 Google을 켜고 Email은 끄기
+2. Authentication → Sign In / Providers에서 Allow anonymous sign-ins 켜기. 관리자 로그인용으로 Google 켜기
 3. Authentication → URL Configuration에서 Site URL과 Redirect URLs에 배포 주소 등록
 
 초대 코드 변경: `update private.settings set invite_code = '새코드';`
