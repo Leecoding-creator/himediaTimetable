@@ -101,18 +101,19 @@ function paint(n) {
 }
 function place() {
   const box = $('seats'), W = box.clientWidth; if (!W) return;
-  const g = 6, mid = 12, S = (W - g * 5 - mid) / 7, H = Math.max(40, S * .86), cap = 36, barH = 56, big = { w: W, h: Math.min(W * .64, Math.max(200, innerHeight - 370)) };
-  const x = c => c * (S + g) + (c > 2 ? mid - g : 0);
+// 화면을 반으로 나눠 팀마다 자기 절반의 가운데에 모은다. 한 줄 최대 4대에 맞춘 크기
+  const g = 6, mid = 16, half = (W - mid) / 2, S = (half - g * 3) / 4, H = Math.max(40, S * .86), cap = 36, barH = 56, big = { w: W, h: Math.min(W * .64, Math.max(200, innerHeight - 370)) };
+  const x = (team, c, count) => team * (half + mid) + (half - count * S - (count - 1) * g) / 2 + c * (S + g);
   let y = cap;
   const caps = box.querySelectorAll('.cap');
-  caps[0].style.left = x(1) + S / 2 + 'px'; caps[1].style.left = (x(3) + x(6) + S) / 2 + 'px';
+  caps[0].style.left = half / 2 + 'px'; caps[1].style.left = half * 1.5 + mid + 'px';
   for (const r of [0, 1]) {
-    const row = [...TEAMS[r * 2].map((n, c) => [n, c]), ...TEAMS[r * 2 + 1].map((n, c) => [n, c + 3])], hit = row.some(([n]) => n === peek);
+    const row = [0, 1].flatMap(t => TEAMS[r * 2 + t].map((n, c, l) => [n, x(t, c, l.length)])), hit = row.some(([n]) => n === peek);
     const put = (n, l, t, w, h) => Object.assign(box.querySelector(`.pc[data-n="${n}"]`).style, { left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px' });
     // 윗줄 모니터는 위에서 커지며 나머지를 아래로, 아랫줄 모니터는 아래에서 커진다
     const open = () => { put(peek, 0, y, big.w, big.h); y += big.h; box.lastChild.style.top = y + 'px'; y += barH; };
     if (hit && r === 0) open();
-    if (row.length > (hit ? 1 : 0)) { for (const [n, c] of row) if (n !== peek) put(n, x(c), y, S, H); y += H + 6; }
+    if (row.length > (hit ? 1 : 0)) { for (const [n, left] of row) if (n !== peek) put(n, left, y, S, H); y += H + 6; }
     if (hit && r === 1) open();
   }
   box.style.height = y + 'px';
