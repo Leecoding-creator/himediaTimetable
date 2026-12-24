@@ -54,10 +54,12 @@ async function loadSeats() {
   $('seats').replaceChildren(cap('1팀', '1/4'), cap('2팀', '5/9'), ...TEAMS.flatMap((row, i) => row.map((n, k) => { const t = tile(n); t.style.gridArea = `${2 + (i >> 1)} / ${(i % 2 ? 5 : 1) + k}`; return t; })));
 }
 async function sit(n) {
-  const mine = seats.find(x => x.id === user.id);
-  if (!await confirmBox(mine ? `${n}번으로 자리를 옮길까요?` : `${n}번을 내 자리로 할까요? 이 칸에 내 닉네임과 사진이 보여서, 자리를 아는 사람은 누구인지 알 수 있습니다.`, mine ? '옮기기' : '내 자리로', false)) return;
-  try { if (await run(sb.rpc('set_seat', { n })) === 'taken') $('fMsg').textContent = '방금 다른 사람이 고른 자리입니다.'; else $('fMsg').textContent = `${n}번에 앉았습니다. 글에 사진을 올리면 이 칸에 보입니다.`; }
-  catch (e) { $('fMsg').textContent = e.message; }
+  if (seats.some(x => x.id === user.id)) { $('fMsg').textContent = '지정석이라 자리는 관리자만 바꿀 수 있습니다.'; return; }
+  if (!await confirmBox(`${n}번이 내 자리가 맞나요? 고른 뒤에는 관리자만 바꿀 수 있습니다. 이 칸에 닉네임과 사진이 보여서 누구인지 알 수 있습니다.`, '내 자리로', false)) return;
+  try {
+    const r = await run(sb.rpc('set_seat', { n }));
+    $('fMsg').textContent = r === 'ok' ? `${n}번 자리로 정했습니다. 글에 사진을 올리면 이 칸에 보입니다.` : r === 'taken' ? '이미 다른 사람이 고른 자리입니다. 잘못됐다면 관리자에게 알려 주세요.' : '지정석이라 자리는 관리자만 바꿀 수 있습니다.';
+  } catch (e) { $('fMsg').textContent = e.message; }
   loadSeats();
 }
 async function showSeat(n) {
@@ -75,9 +77,9 @@ async function showSeat(n) {
     msg.textContent = shots.length ? '' : '아직 올린 사진이 없습니다.';
     const mine = p.id === user.id, tools = el('div', { className: 'tools' });
     if (mine) tools.append(el('button', { className: 'plain', textContent: '사진 올리기', onclick: () => compose(null) }));
-    if (mine || me.is_admin) tools.append(el('button', { className: 'plain', textContent: '자리 비우기', onclick: async () => {
+    if (me.is_admin) tools.append(el('button', { className: 'plain', textContent: '자리 비우기', onclick: async () => {
       if (!await confirmBox('이 자리를 비울까요? 글과 사진은 지워지지 않습니다.', '비우기')) return;
-      try { await run(mine ? sb.rpc('set_seat', { n: null }) : sb.rpc('admin_clear_seat', { target: p.id })); home(); loadSeats(); } catch (e) { msg.textContent = e.message; }
+      try { await run(sb.rpc('admin_clear_seat', { target: p.id })); home(); loadSeats(); } catch (e) { msg.textContent = e.message; }
     } }));
     $('view').replaceChildren(backButton(), el('div', { className: 'meta' }, el('span', { textContent: `${n <= 3 || n >= 11 ? 1 : 2}팀 ${n}번 자리` })), el('h1', { textContent: p.nickname }), msg,
       el('div', { className: 'shots' }, ...shots.map(x => { const b = el('button', { onclick: () => go('p', x.id) }, el('img', { src: urls.get(thumb(x.i)) || '', alt: x.title, loading: 'lazy' })); return b; })), tools);
