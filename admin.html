@@ -28,6 +28,17 @@ select{width:auto!important}
 #mem .mem{flex-direction:column;align-items:flex-start;gap:6px}
 .mem{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 main{padding-bottom:calc(120px + var(--sb))}
+/* 기록: 종류별 고르기, 날짜별 묶음 */
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.cats button{min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.cats [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+.day{margin:18px 0 2px;font-size:14px;font-weight:700;color:var(--sub)}
+.lg{display:grid;grid-template-columns:44px auto 1fr;gap:2px 10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.lg time{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+.lg .tag{justify-self:start;border-radius:7px;padding:1px 8px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--tag)}
+.lg .who{min-width:0}.lg small{grid-column:3;color:var(--sub);font-size:13px;overflow-wrap:anywhere}
+.tag.in{background:var(--share)}.tag.post{background:var(--ask)}.tag.seat{background:#cfdcf2}.tag.adm{background:#f0d3d0}.tag.etc{background:var(--line)}.tag.bad{background:var(--red);color:var(--on-red)}
+@media(prefers-color-scheme:dark){.tag.seat{background:#33456b}.tag.adm{background:#6b3a36}}
 /* 데스크톱: 왼쪽에 의견, 오른쪽에 회원과 기록 */
 @media(min-width:1000px){
   main{max-width:1240px;padding-inline:32px}
@@ -52,6 +63,7 @@ main{padding-bottom:calc(120px + var(--sb))}
     <div id="mem"></div>
     <div class="top" style="margin-top:32px"><h2>기록</h2><button class="ico" id="lclr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 6.500h15M9.500 6.500v-2.500h5v2.500M6.500 6.500l1 14h9l1-14M10.200 10.500v6M13.800 10.500v6"/></svg>모두 지우기</button></div>
     <p class="note">30일이 지나면 자동으로 지워집니다.</p>
+    <div class="cats" id="cats"></div>
     <div id="log"></div>
     <button class="b line" id="lmore" style="width:100%;margin-top:12px" hidden>더 보기</button>
     </div>
@@ -130,11 +142,31 @@ function showPassword(name, pw) {
   const d = el('dialog', { onclose: () => d.remove() }, el('h2', { textContent: `${name} 님의 임시 비밀번호` }), el('p', { textContent: pw, style: 'font-size:28px;font-weight:700;margin:12px 0;user-select:all' }), el('p', { className: 'note', textContent: '지금만 볼 수 있습니다. 본인에게 전달하고, 들어온 뒤 비밀번호를 바꾸게 해 주세요.' }), ok);
   document.body.append(d); d.showModal();
 }
-let lastLog = null;
+// 기록 종류. 여기에 없는 기록은 '전체'에서만 보인다
+const CATS = [
+  ['in', '접속', ['가입', '로그인', '비밀번호 틀림', '탈퇴']],
+  ['post', '글·댓글', ['글 작성', '글 수정', '글 삭제', '댓글 작성', '댓글 삭제']],
+  ['seat', '자리', ['자리 사진 올림', '자리 사진 삭제', '자리 선택', '자리 지정', '자리 정리']],
+  ['adm', '계정·관리', ['닉네임 변경', '비밀번호 초기화', '회원 차단', '차단 해제', '의견 정리', '기록 전체 삭제']]
+];
+const catOf = a => a === '비밀번호 틀림' ? 'bad' : CATS.find(c => c[2].includes(a))?.[0] || 'etc';
+const kst = t => new Date(new Date(t).getTime() + 9 * 3600e3).toISOString();
+let lastLog = null, lastDay = '', cat = '', logSeq = 0;
+$('cats').append(...[['', '전체'], ...CATS].map(([k, name]) => { const b = el('button', { type: 'button', textContent: name, onclick: () => { cat = k; logs(true).catch(fail); } }); b.dataset.k = k; return b; }));
 async function logs(reset) {
-  const got = await run(sb.rpc('admin_logs', { before: reset ? null : lastLog }));
-  const rows = got.map(l => el('div', { className: 'mem' }, el('span', { className: 'who' }, el('b', { textContent: `${l.name}, ${l.action}` }), el('small', { textContent: stamp(l.at) + (l.detail ? ', ' + l.detail : '') }))));
-  if (reset) $('log').replaceChildren(...rows); else $('log').append(...rows);
+  const my = ++logSeq;
+  for (const b of $('cats').children) b.setAttribute('aria-pressed', b.dataset.k === cat);
+  const got = await run(sb.rpc('admin_logs', { before: reset ? null : lastLog, acts: cat ? CATS.find(c => c[0] === cat)[2] : null }));
+  if (my !== logSeq) return;   // 그사이 다른 종류를 눌렀으면 버린다
+  if (reset) { $('log').replaceChildren(); lastDay = ''; }
+  const today = kst(Date.now()).slice(0, 10), rows = [];
+  for (const l of got) {
+    const t = kst(l.at), day = t.slice(0, 10);
+    if (day !== lastDay) { lastDay = day; rows.push(el('p', { className: 'day', textContent: (day === today ? '오늘, ' : '') + `${+day.slice(5, 7)}월 ${+day.slice(8)}일` })); }
+    rows.push(el('div', { className: 'lg' }, el('time', { textContent: t.slice(11, 16) }), el('span', { className: 'tag ' + catOf(l.action), textContent: l.action }), el('b', { className: 'who', textContent: l.name }), ...(l.detail ? [el('small', { textContent: l.detail })] : [])));
+  }
+  if (reset && !got.length) rows.push(el('p', { className: 'empty', textContent: '기록이 없습니다.' }));
+  $('log').append(...rows);
   lastLog = got.at(-1)?.id; $('lmore').hidden = got.length < 50;
 }
 async function load() {
