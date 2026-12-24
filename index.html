@@ -40,8 +40,9 @@ header p{color:var(--sub);font-size:14px}
 #tLabel{align-self:end}
 #open strong{align-self:start;font-size:28px;white-space:nowrap}
 #tSub{grid-column:2;grid-row:1/3;justify-self:end;align-self:center;white-space:nowrap;font-size:14px}
-.live #tSub{display:grid;grid-template-columns:auto auto;gap:1px 8px}
-#tSub b{text-align:right}
+.live #tSub{display:grid;grid-template-columns:auto auto auto;gap:1px 8px}
+#tSub b,#tSub i{text-align:right;font-style:normal}
+@media(max-width:379px){#open{padding:0 14px;gap:0 8px;grid-template-columns:auto 1fr 14px;font-size:13px}#open svg{width:14px}#tSub{font-size:12.5px}.live #tSub{gap:1px 6px}#tLabel{white-space:nowrap}}
 #open svg{grid-column:3;grid-row:1/3;align-self:center;width:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #nx{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .box.live{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -209,7 +210,7 @@ function render() {
   // 첫 화면 위: 오늘 수업 상태
   $('open').classList.toggle('live', st.live);
   $('tLabel').textContent = st.label; $('tBig').textContent = st.big;
-  $('tSub').innerHTML = st.live ? st.rows.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('') : st.range;
+  $('tSub').innerHTML = st.live ? st.rows.map(([k, v, p]) => `<span>${k}</span><b>${v}</b><i>${p}</i>`).join('') : st.range;
   // 첫 화면 아래: 다음 수업일 (오늘 수업이 아직 시작 전이면 오늘)
   const nd = st.upcoming;
   $('nBig').textContent = nd ? `${label(nd.date)}\n${hm(nd.s)}` : '없음';
