@@ -15,11 +15,14 @@ body{font-family:"Gowun Dodum",-apple-system,"Apple SD Gothic Neo","Malgun Gothi
 a{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 4vw;height:100%;padding:0 5vw;overflow:hidden;text-decoration:none;white-space:nowrap;line-height:1.45;
   background:#fff;color:#1b2527;border:2px solid #1b2527;font-size:clamp(6px,min(4.65vw,14.5vh),30px)}
 a.live{background:#294b46;border-color:#294b46;color:#fff}
+/* 쉬는 시간과 식사 시간은 색을 바꿔 수업 중과 구분한다 */
+a.live.rest{background:#e4d8b4;border-color:#e4d8b4;color:#1b2527}
+.rest i{background:#fff;opacity:.3}
 strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
 .l{opacity:.8}.live .l{opacity:.9}
 .r{justify-self:end;display:grid;grid-template-columns:auto auto;gap:0 .7em}.r b{text-align:right}
 .r.next{grid-template-columns:auto;text-align:right}.r.next b{font-size:1.25em}
-/* 지금 교시에서 지나간 만큼 왼쪽부터 흐려진다 (시간표의 지금 교시 줄과 같은 방식) */
+/* 수업 50분(쉬는 중이면 쉬는 시간)에서 지나간 만큼 왼쪽부터 흐려진다 */
 i{position:absolute;inset:0 auto 0 0;background:#e7f0ea;opacity:.42;pointer-events:none}
 /* 세로로 긴 칸에서는 위아래로 쌓는다 */
 @media(max-aspect-ratio:11/10){a{grid-template-columns:1fr;align-content:center;gap:4vh 0;padding:0 9vw;font-size:clamp(6px,min(7.6vw,6.2vh),30px)}.r,.r.next{justify-self:start;text-align:left}}
@@ -37,9 +40,9 @@ function draw() {
   else if (u) right.append(mk('span', '', '다음 수업'), mk('b', '', Schedule.label(u.date)), mk('span', '', Schedule.hm(u.s) + ' 시작'));
   const kids = [left, right];
   if (n.live) {
-    const p = n.today.periods.find(p => n.t.min >= p.s && n.t.min < p.e), bar = mk('i', '', ''); bar.style.width = (n.t.min - p.s) / (p.e - p.s) * 100 + '%'; kids.push(bar);
+    const bar = mk('i', '', ''); bar.style.width = n.part * 100 + '%'; kids.push(bar);
   }
-  box.className = n.live ? 'live' : ''; box.replaceChildren(...kids);
+  box.className = n.live ? (n.rest ? 'live rest' : 'live') : ''; box.replaceChildren(...kids);
 }
 draw(); setInterval(draw, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });

@@ -46,6 +46,9 @@ header p{color:var(--sub);font-size:14px}
 #nx{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .box.live{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .box.live strong{color:var(--on-accent)}
+/* 쉬는 시간과 식사 시간은 색을 바꿔 수업 중과 구분한다 */
+.box.live.rest{background:var(--gen);border-color:var(--gen);color:var(--on)}
+.box.live.rest strong{color:var(--on)}
 #nowSub{font-size:17px;color:var(--ink)}
 .prog{margin-top:20px}
 .track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
@@ -209,7 +212,7 @@ function render() {
   const st = Schedule.now(), { t, today, next } = st;
   const nextText = next ? `다음 수업은 ${label(next.date)} ${hm(next.s)} 시작` : '';
   // 첫 화면 위: 오늘 수업 상태
-  $('open').classList.toggle('live', st.live);
+  $('open').classList.toggle('live', st.live); $('open').classList.toggle('rest', st.rest);
   $('tLabel').textContent = st.label; $('tBig').textContent = st.big;
   $('tSub').innerHTML = st.live ? st.rows.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('') : st.range;
   // 첫 화면 아래: 다음 수업일 (오늘 수업이 아직 시작 전이면 오늘)
@@ -222,8 +225,10 @@ function render() {
     if (today.type === 'D') sub = `데모데이까지 ${dur(today.s - t.min)}`;
   } else if (today && t.min < today.e) {
     const p = today.periods.find(p => t.min >= p.s && t.min < p.e);
-    big = `${today.type === 'D' && p.kind !== 'meal' ? '데모데이' : p.name}, ${p.e - t.min}분 남음`;
-    sub = `${hm(p.e)}에 끝나고, 종료는 ${hm(today.e)}`;
+    const name = today.type === 'D' && p.kind !== 'meal' ? '데모데이' : p.name, last = p === today.periods.at(-1);
+    if (p.kind === 'meal') { big = `${name} 시간, ${p.e - t.min}분 남음`; sub = `${hm(p.e)}에 다시 시작, 종료는 ${hm(today.e)}`; }
+    else if (st.rest) { big = `쉬는 시간, ${p.e - t.min}분 남음`; sub = last ? `${hm(p.e)}에 오늘 수업 종료` : `${hm(p.e)}에 다시 시작, 종료는 ${hm(today.e)}`; }
+    else { big = `${name} 수업 중, ${st.brk - t.min}분 남음`; sub = `${hm(st.brk)}부터 쉬는 시간, 종료는 ${hm(today.e)}`; }
   } else if (!next) { big = '과정 종료'; sub = '수고하셨습니다'; }
   else { big = today ? '오늘 수업 끝' : t.date < days[0].date ? '개강 전' : '오늘은 수업 없음'; sub = nextText; }
   $('now').textContent = big; $('nowSub').textContent = sub;

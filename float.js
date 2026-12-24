@@ -11,6 +11,7 @@
   const CSS = `*{box-sizing:border-box;margin:0}html,body{height:100%}
 body{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f3f5f6;color:#1b2527;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 4vw;padding:0 6vw;overflow:hidden;font-size:clamp(8px,min(4.1vw,17vh),30px);line-height:1.45;white-space:nowrap}
 body.live{background:#294b46;color:#fff}
+body.live.rest{background:#e4d8b4;color:#1b2527}
 strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
 .r{justify-self:end;display:grid;grid-template-columns:auto auto;gap:0 .6em}.r b{text-align:right}`;
 
@@ -30,7 +31,7 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
     const left = mk('div', n.label), right = mk('div', ''); right.className = 'r';
     left.append(mk('strong', n.big));
     for (const [k, v] of n.live ? n.rows : u ? [['다음 수업', ''], [Schedule.label(u.date), Schedule.hm(u.s)]] : []) right.append(mk('span', k), mk('b', v));
-    d.body.className = n.live ? 'live' : ''; d.body.replaceChildren(left, right);
+    d.body.className = n.live ? (n.rest ? 'live rest' : 'live') : ''; d.body.replaceChildren(left, right);
   }
   async function open() {
     let w; try { w = await documentPictureInPicture.requestWindow({ width: 340, height: 160, disallowReturnToOpener: true }); } catch (e) { console.error(e); return; }

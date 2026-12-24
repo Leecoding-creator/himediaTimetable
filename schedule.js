@@ -11,6 +11,7 @@ const Schedule = (() => {
   const GEN = '생성 모델 활용';
   const REC_UNTIL = '2026-12-28';   // 이 날까지 인식 프로젝트
   const SPLIT = '2026-12-29';       // 이 날은 1교시만 인식 프로젝트
+  const REST = 10;                  // 교시마다 마지막 10분은 쉬는 시간
 
   const pad = n => String(n).padStart(2, '0');
   const hm = m => pad(m / 60 | 0) + ':' + pad(m % 60);
@@ -54,11 +55,17 @@ const Schedule = (() => {
   function now() {
     const t = kst(), today = byDate[t.date], next = days.find(d => d.date > t.date);
     const cur = today && today.periods.find(p => t.min >= p.s && t.min < p.e), meal = today && today.periods.find(p => p.kind === 'meal');
+    // 한 교시는 수업 50분 + 쉬는 시간 10분. 식사 시간도 쉬는 시간으로 본다
+    const isMeal = cur?.kind === 'meal', brk = cur && !isMeal ? cur.e - REST : null, rest = !!cur && (isMeal || t.min >= brk);
+    const after = cur && today.periods[today.periods.indexOf(cur) + 1];
+    const first = !cur ? null : !rest ? ['쉬는 시간까지', dur(brk - t.min)] : after && after.kind !== 'meal' ? [after.name + '까지', dur(cur.e - t.min)] : null;
     return {
-      t, today, next, live: !!cur,
-      label: cur ? '오늘 수업 진행 중' : '오늘 수업',
-      big: cur ? cur.name : !today ? '없음' : t.min < today.s ? '시작 전' : '끝',
-      rows: !cur ? [] : [[cur.name, dur(cur.e - t.min)], ...(t.min < meal.s ? [[meal.name + '까지', dur(meal.s - t.min)]] : []), ['종료까지', dur(today.e - t.min)]],
+      t, today, next, live: !!cur, rest, cur, brk,
+      // 쉬는 중이면 쉬는 시간이, 수업 중이면 수업 50분이 얼마나 지났는지 (0~1)
+      part: !cur ? 0 : isMeal ? (t.min - cur.s) / (cur.e - cur.s) : rest ? (t.min - brk) / REST : (t.min - cur.s) / (brk - cur.s),
+      label: !cur ? '오늘 수업' : rest ? '지금은' : '수업 중',
+      big: cur ? (isMeal ? cur.name + ' 시간' : rest ? '쉬는 시간' : cur.name) : !today ? '없음' : t.min < today.s ? '시작 전' : '끝',
+      rows: !cur ? [] : [...(first ? [first] : []), ...(t.min < meal.s ? [[meal.name + '까지', dur(meal.s - t.min)]] : []), ['종료까지', dur(today.e - t.min)]],
       range: today ? `${hm(today.s)}~${hm(today.e)}` : '',
       upcoming: today && t.min < today.s ? today : next
     };
