@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생성형 AI 심화 19회차 시간표</title>
+<meta name="description" content="심화 생성형 AI활용 인재양성과정(조별멘토) 19회차 일정">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23294b46'/><path d='M16 8v8l5 4' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --bg:#f3f5f6; --card:#fff; --ink:#1b2527; --sub:#5a686b; --line:#dbe1e3;
+  --rec:#bfd8d0; --gen:#e4d8b4; --demo:#f5df2e; --on:#1b2527;
+  --mentor:#a8322d; --accent:#294b46; --on-accent:#fff;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12191a; --card:#1b2426; --ink:#e8eeee; --sub:#9daaac; --line:#303c3e;
+  --rec:#355a51; --gen:#5c5230; --demo:#f5df2e; --on:#f3f6f5;
+  --mentor:#ff9a90; --accent:#a9d3c7; --on-accent:#12191a;
+}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5;word-break:keep-all;font-variant-numeric:tabular-nums}
+main{max-width:560px;margin:auto;padding:12px 16px 92px;display:grid;gap:28px}
+header p{color:var(--sub);font-size:14px}
+#now{font-size:clamp(32px,9vw,52px);line-height:1.15;font-weight:800;letter-spacing:-.03em;margin:6px 0 8px;text-wrap:balance}
+[hidden]{display:none!important}
+#home{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px 16px 76px}
+.box{width:max(260px,min(100%,360px,calc((100dvh - 120px)*.75)));aspect-ratio:1;border-radius:44px;background:var(--card);border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;font-size:17px;color:var(--sub)}
+.box strong{font-size:clamp(28px,5.5dvh,42px);line-height:1.25;font-weight:800;letter-spacing:-.03em;color:var(--ink);white-space:pre-line}
+#open{aspect-ratio:3;border-radius:28px;display:grid;grid-template-columns:auto 1fr 18px;grid-template-rows:auto auto;align-content:center;gap:0 12px;padding:0 20px;text-align:left;font-size:15px}
+#tLabel{align-self:end}
+#open strong{align-self:start;font-size:28px;white-space:nowrap}
+#tSub{grid-column:2;grid-row:1/3;justify-self:end;align-self:center;white-space:nowrap;font-size:14px}
+.live #tSub{display:grid;grid-template-columns:auto auto;gap:1px 8px}
+#tSub b{text-align:right}
+#open svg{grid-column:3;grid-row:1/3;align-self:center;width:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.box.live{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.box.live strong{color:var(--on-accent)}
+.home{border:0;background:none;padding:0;display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--sub);text-decoration:none;font-size:15px;justify-self:start;margin-bottom:-20px}
+.home svg{width:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#nowSub{font-size:17px;color:var(--ink)}
+.prog{margin-top:20px}
+.track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent)}
+.prog div:last-child{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--sub);margin-top:8px}
+h2{font-size:20px;letter-spacing:-.02em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#back{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 14px;min-height:44px;font-size:14px}
+#dayInfo{color:var(--sub);font-size:15px;margin-bottom:12px}
+.m{color:var(--mentor);font-weight:700}
+ol{list-style:none;padding:0;display:grid;gap:4px}
+li{display:grid;grid-template-columns:46px 100px 1fr;gap:8px;align-items:center;padding:9px 12px;border-radius:8px;font-size:15px;color:var(--on)}
+li b{white-space:nowrap}
+li.rec{background:var(--rec)} li.gen{background:var(--gen)} li.demo{background:var(--demo);color:#1b2527}
+li.meal{color:var(--mentor);border:1px dashed var(--line);padding-block:7px}
+li.past{opacity:.55}
+li.cur{outline:3px solid var(--accent);outline-offset:-1px}
+.empty{background:var(--card);border-radius:8px;padding:28px 16px;text-align:center;color:var(--sub)}
+.nav{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center}
+.nav button{height:48px;border:1px solid var(--line);background:var(--card);border-radius:8px;display:grid;place-items:center}
+.nav button:disabled{opacity:.3;cursor:default}
+.nav svg{width:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.tt{touch-action:pan-y}
+#dayInfo{text-align:center;margin-top:4px}
+#back{display:block;margin:12px auto 0}#back[hidden]{display:none}
+summary{cursor:pointer;font-weight:700;font-size:16px;min-height:48px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:var(--card);list-style:none}
+summary::-webkit-details-marker{display:none}
+details[open] summary{margin-bottom:16px}
+.month+.month{margin-top:24px}
+.month h3{font-size:16px;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.grid span{font-size:13px;color:var(--sub);padding:4px 0}
+.day{border:0;border-radius:8px;min-height:50px;padding:4px 0;font-size:15px;background:none;line-height:1.25;color:var(--on)}
+.day small{display:block;font-size:12px}
+.day.off{color:var(--sub);cursor:default;display:grid;place-items:center}
+.day.rec{background:var(--rec)} .day.gen{background:var(--gen)} .day.demo{background:var(--demo);color:#1b2527;font-weight:700}
+.day.past{opacity:.5}
+.day.today{font-weight:800;box-shadow:inset 0 0 0 2px var(--accent)}
+.day.sel{background:var(--accent);color:var(--on-accent);opacity:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--sub);margin:4px 0 16px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+footer{font-size:14px;color:var(--sub)}
+#fb{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:600}
+dialog{position:fixed;inset:auto auto 16px 16px;margin:0;width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink);padding:16px 20px 20px;overflow:auto}
+dialog::backdrop{background:rgb(0 0 0/.35)}
+.dh{display:flex;justify-content:space-between;align-items:center}
+.dh button{border:0;background:none;min-height:44px;padding:0 4px;color:var(--sub);font-size:15px}
+#form{display:grid;gap:10px;margin-top:4px}
+fieldset{border:0;padding:0;display:flex;gap:8px}
+fieldset label{flex:1;position:relative}
+fieldset input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+fieldset span{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:12px;font-size:15px}
+fieldset input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+fieldset input:focus-visible+span,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;resize:vertical;min-height:88px}
+#send{min-height:48px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:700}
+#send:disabled{opacity:.5}
+.note{font-size:13px;color:var(--sub)}
+#msg{font-size:14px;min-height:21px}
+#list{margin-top:8px;border-top:1px solid var(--line)}
+#list div{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}
+#list small{display:block;color:var(--sub);font-size:13px}
+#list p{padding:14px 0;color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<div id="home">
+  <button class="box" id="open">
+    <span id="tLabel"></span>
+    <strong id="tBig"></strong>
+    <span id="tSub"></span>
+    <svg viewBox="0 0 24 24" role="img" aria-label="시간표 보기"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+  <div class="box">
+    <span>다음 수업</span>
+    <strong id="nBig"></strong>
+  </div>
+</div>
+<main id="detail" hidden>
+  <button class="home" id="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음으로</button>
+  <header>
+    <p>심화 생성형 AI활용 인재양성과정(조별멘토) 19회차</p>
+    <h2 id="now"></h2>
+    <p id="nowSub"></p>
+    <div class="prog"><div class="track"><i id="bar"></i></div><div><span id="hours"></span><span id="dday"></span></div></div>
+  </header>
+  <section class="tt">
+    <div class="nav"><button id="prev" aria-label="이전 수업일"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="dayTitle" aria-live="polite"></h2><button id="next" aria-label="다음 수업일"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <p id="dayInfo"></p>
+    <div id="periods"></div>
+    <button id="back" hidden>오늘로 돌아가기</button>
+  </section>
+  <details id="all">
+    <summary>달력에서 날짜 고르기</summary>
+    <div class="legend"><span><i style="background:var(--rec)"></i>인식 프로젝트</span><span><i style="background:var(--gen)"></i>생성 모델 프로젝트</span><span><i style="background:var(--demo)"></i>데모데이</span><span>숫자는 시작 시각</span></div>
+    <div id="cal"></div>
+  </details>
+  <footer>일정은 실무자 회사 사정으로 조정될 수 있습니다. 강의실 게시물 기준(2026년 12월 24일 확인).</footer>
+</main>
+<button id="fb">익명 의견</button>
+<dialog id="dlg" aria-labelledby="dlgT">
+  <div class="dh"><h2 id="dlgT">익명 의견</h2><button id="dlgX">닫기</button></div>
+  <form id="form">
+    <fieldset aria-label="종류">
+      <label><input type="radio" name="type" value="디자인" checked><span>디자인</span></label>
+      <label><input type="radio" name="type" value="앱 개선"><span>앱 개선</span></label>
+    </fieldset>
+    <textarea id="text" maxlength="300" required aria-label="의견" placeholder="고쳤으면 하는 점을 적어 주세요"></textarea>
+    <p class="note">누구나 볼 수 있고, 남긴 뒤에는 지울 수 없습니다. 이름이나 연락처는 적지 마세요.</p>
+    <button id="send">남기기</button>
+    <p id="msg" role="status"></p>
+  </form>
+  <div id="list"></div>
+</dialog>
+<script>
+/* ===== 일정 데이터: 바뀌면 여기만 고치면 됩니다 =====
+   날짜 뒤에 M = 멘토링 데이(12~21시), D = 데모데이(11~17시), 없으면 강의(09~18시) */
+const DATA = {
+  '2026-12': '22 23 24 27 28 29 30 31',
+  '2027-01': '4 5M 6 7 8M 11 12M 13 14 15M 18 19M 20 21 22M 25 26M 27 28 29M',
+  '2027-02': '1 2M 3 4 5M 10M 11 12M 15 16M 17 18 19M 22 23M 24D'
+};
+// 원래 과목명: 딥러닝을 활용한 영상, 음성, 자연어 인식 프로젝트 / 딥러닝 기반의 생성 모델 활용 프로젝트
+const REC = '영상·음성·언어 인식';
+const GEN = '생성 모델 활용';
+const REC_UNTIL = '2026-12-28';   // 이 날까지 인식 프로젝트
+const SPLIT = '2026-12-29';       // 이 날은 1교시만 인식 프로젝트
+
+const pad = n => String(n).padStart(2, '0'), $ = id => document.getElementById(id);
+const hm = m => pad(m / 60 | 0) + ':' + pad(m % 60);
+const DOW = '일월화수목금토';
+const utc = d => Date.parse(d + 'T00:00:00Z');
+const dow = d => DOW[new Date(utc(d)).getUTCDay()];
+const label = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일 (${dow(d)})`;
+
+function build(date, type) {
+  const first = type === 'M' ? 12 : 9, meal = type === 'M' ? 18 : 13, out = [];
+  let n = 1;
+  for (let h = first; h < first + 9; h++) {
+    if (h === meal) out.push({ name: type === 'M' ? '저녁' : '점심', s: h * 60, e: h * 60 + 60, kind: 'meal', text: '' });
+    else {
+      const rec = date <= REC_UNTIL || (date === SPLIT && n === 1);
+      const kind = type === 'D' ? 'demo' : rec ? 'rec' : 'gen';
+      out.push({ name: n + '교시', s: h * 60, e: h * 60 + 60, kind, text: type === 'D' ? '데모데이' : rec ? REC : GEN });
+      n++;
+    }
+  }
+  return type === 'D' ? out.filter(p => p.s >= 660 && p.e <= 1020) : out;
+}
+const days = []; let total = 0;
+for (const [ym, list] of Object.entries(DATA)) for (const t of list.split(' ')) {
+  const date = ym + '-' + pad(parseInt(t)), type = t.replace(/\d/g, '') || 'L';
+  const periods = build(date, type);
+  total += periods.filter(p => p.kind !== 'meal').length;
+  days.push({ date, type, periods, no: days.length + 1, cum: total, s: periods[0].s, e: periods.at(-1).e });
+}
+const byDate = Object.fromEntries(days.map(d => [d.date, d]));
+const last = days.at(-1);
+
+// 접속한 기기의 시간대와 무관하게 한국 시간 기준
+function kst() {
+  const iso = new Date(Date.now() + 9 * 3600e3).toISOString();
+  return { date: iso.slice(0, 10), min: +iso.slice(11, 13) * 60 + +iso.slice(14, 16) };
+}
+const dur = m => m >= 60 ? `${m / 60 | 0}시간${m % 60 ? ` ${m % 60}분` : ''}` : m + '분';
+
+let picked = null;
+// 현재 보고 있는 날 기준 이전/다음 수업일
+function step(n) {
+  const sel = picked || kst().date;
+  return n > 0 ? days.find(d => d.date > sel) : days.findLast(d => d.date < sel);
+}
+function show(date) { picked = date === kst().date ? null : date; render(); }
+function move(n) { const d = step(n); if (d) show(d.date); }
+function render() {
+  const t = kst(), today = byDate[t.date];
+  const next = days.find(d => d.date > t.date);
+  const nextText = next ? `다음 수업은 ${label(next.date)} ${hm(next.s)} 시작` : '';
+  // 첫 화면 위: 오늘 수업 상태
+  const cur = today && today.periods.find(p => t.min >= p.s && t.min < p.e);
+  $('open').classList.toggle('live', !!cur);
+  $('tLabel').textContent = cur ? '오늘 수업 진행 중' : '오늘 수업';
+  $('tBig').textContent = cur ? cur.name : !today ? '없음' : t.min < today.s ? '시작 전' : '끝';
+  const meal = today && today.periods.find(p => p.kind === 'meal');
+  const rows = !cur ? [] : [
+    [cur.name, cur.e - t.min],
+    ...(t.min < meal.s ? [[meal.name + '까지', meal.s - t.min]] : []),
+    ['종료까지', today.e - t.min]
+  ];
+  $('tSub').innerHTML = cur ? rows.map(([k, v]) => `<span>${k}</span><b>${dur(v)}</b>`).join('')
+    : today ? `${hm(today.s)}~${hm(today.e)}` : '';
+  // 첫 화면 아래: 다음 수업일 (오늘 수업이 아직 시작 전이면 오늘)
+  const nd = today && t.min < today.s ? today : next;
+  $('nBig').textContent = nd ? `${label(nd.date)}\n${hm(nd.s)}` : '없음';
+
+  let big, sub;
+  if (today && t.min < today.s) {
+    big = `${hm(today.s)} 시작`; sub = `${dur(today.s - t.min)} 뒤 1교시가 시작됩니다`;
+    if (today.type === 'D') sub = `데모데이까지 ${dur(today.s - t.min)}`;
+  } else if (today && t.min < today.e) {
+    const p = today.periods.find(p => t.min >= p.s && t.min < p.e);
+    big = `${today.type === 'D' && p.kind !== 'meal' ? '데모데이' : p.name}, ${p.e - t.min}분 남음`;
+    sub = `${hm(p.e)}에 끝나고, 종료는 ${hm(today.e)}`;
+  } else if (!next) { big = '과정 종료'; sub = '수고하셨습니다'; }
+  else { big = today ? '오늘 수업 끝' : t.date < days[0].date ? '개강 전' : '오늘은 수업 없음'; sub = nextText; }
+  $('now').textContent = big; $('nowSub').textContent = sub;
+
+  let done = 0;
+  for (const d of days) for (const p of d.periods)
+    if (p.kind !== 'meal' && (d.date < t.date || (d.date === t.date && p.e <= t.min))) done++;
+  $('bar').style.width = done / total * 100 + '%';
+  $('hours').textContent = `${total}시간 중 ${done}시간 완료`;
+  const dd = Math.round((utc(last.date) - utc(t.date)) / 864e5);
+  $('dday').textContent = dd > 0 ? `데모데이 D-${dd}` : dd === 0 ? '데모데이 D-DAY' : '';
+
+  // 선택한 날의 시간표
+  const sel = picked || t.date, d = byDate[sel];
+  $('dayTitle').textContent = (sel === t.date ? '오늘, ' : '') + label(sel);
+  $('back').hidden = sel === t.date;
+  $('prev').disabled = !step(-1); $('next').disabled = !step(1);
+  $('dayInfo').innerHTML = d ? `${d.no}일차, ${d.type === 'M' ? '<span class="m">멘토링 데이</span>' : d.type === 'D' ? '데모데이' : '강의'} ${hm(d.s)}~${hm(d.e)}, 누적 ${d.cum}시간` : '';
+  $('periods').innerHTML = d ? '<ol>' + d.periods.map(p => {
+    const isToday = sel === t.date;
+    const c = isToday && t.min >= p.s && t.min < p.e ? ' cur' : isToday && t.min >= p.e ? ' past' : '';
+    return `<li class="${p.kind}${c}"${c === ' cur' ? ' aria-current="time"' : ''}><b>${p.name}</b><span>${hm(p.s)}~${hm(p.e)}</span><span>${p.text}</span></li>`;
+  }).join('') + '</ol>' : `<div class="empty">수업이 없는 날입니다${next ? '<br>' + nextText : ''}</div>`;
+
+  // 달력
+  $('cal').innerHTML = Object.keys(DATA).map(ym => {
+    const [y, m] = ym.split('-').map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    let h = [...DOW].map(x => `<span>${x}</span>`).join('') + '<i></i>'.repeat(new Date(Date.UTC(y, m - 1, 1)).getUTCDay());
+    for (let i = 1; i <= n; i++) {
+      const date = ym + '-' + pad(i), d = byDate[date], td = date === t.date ? ' today' : '';
+      if (!d) { h += `<div class="day off${td}">${i}</div>`; continue; }
+      const kind = d.periods.at(-1).kind;
+      h += `<button class="day ${kind}${td}${date < t.date ? ' past' : ''}${date === sel ? ' sel' : ''}" data-d="${date}" aria-pressed="${date === sel}" aria-label="${label(date)} ${hm(d.s)} 시작">${i}<small>${d.s / 60}시</small></button>`;
+    }
+    return `<div class="month"><h3>${y}년 ${m}월</h3><div class="grid">${h}</div></div>`;
+  }).join('');
+}
+$('cal').onclick = e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  show(b.dataset.d);
+  $('all').open = false;
+  document.querySelector('.tt').scrollIntoView({ block: 'nearest' });
+};
+$('prev').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+addEventListener('keydown', e => { if ($('detail').hidden || $('dlg').open) return; if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); });
+let x0, y0;
+const tt = document.querySelector('.tt');
+tt.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+tt.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1);
+});
+$('back').onclick = () => { picked = null; render(); };
+// 화면 전환. 뒤로가기는 되는 환경에서만 추가로 지원
+function view(detail) {
+  $('home').hidden = detail; $('detail').hidden = !detail;
+  picked = null; render(); scrollTo(0, 0);
+}
+$('open').onclick = () => { view(true); try { history.pushState({ detail: true }, ''); } catch {} };
+$('close').onclick = () => { view(false); try { history.replaceState(null, ''); } catch {} };
+addEventListener('popstate', e => view(!!e.state?.detail));
+view(false);
+let lastMin = kst().min;
+setInterval(() => { const m = kst().min; if (m !== lastMin) { lastMin = m; render(); } }, 1000);
+document.addEventListener('visibilitychange', () => document.hidden || render());
+
+// ===== 익명 의견 =====
+async function api(opt) {
+  let r, j;
+  try { r = await fetch('/api/comments', opt); j = await r.json(); }
+  catch { throw new Error('연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
+  if (!r.ok) throw new Error(j.error);
+  return j;
+}
+function item(c) {
+  const d = document.createElement('div'), s = document.createElement('small');
+  s.textContent = `${c.type}, ${c.at}`; d.append(s, c.text); return d;   // 텍스트로만 넣어 스크립트 실행 방지
+}
+function listNote(m) { const p = document.createElement('p'); p.textContent = m; $('list').replaceChildren(p); }
+async function loadList() {
+  listNote('불러오는 중');
+  try { const { comments } = await api(); comments.length ? $('list').replaceChildren(...comments.map(item)) : listNote('아직 의견이 없습니다.'); }
+  catch (e) { listNote(e.message); }
+}
+$('fb').onclick = () => { $('msg').textContent = ''; $('dlg').showModal(); loadList(); };
+$('dlgX').onclick = () => $('dlg').close();
+$('dlg').onclick = e => { if (e.target === $('dlg')) { const b = $('dlg').getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) $('dlg').close(); } };
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('text').value.trim(); if (!text) return;
+  $('send').disabled = true; $('msg').textContent = '저장하는 중';
+  try {
+    const { comment } = await api({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: new FormData($('form')).get('type'), text }) });
+    $('text').value = ''; $('msg').textContent = '저장했습니다.';
+    $('list').querySelector('p')?.remove(); $('list').prepend(item(comment));
+  } catch (err) { $('msg').textContent = err.message; }
+  $('send').disabled = false;
+};
+</script>
+</body>
+</html>
