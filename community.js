@@ -22,7 +22,7 @@ async function start(joined) {
   if (!user) return gate('커뮤니티', '만든 것을 자랑하고, 설문이나 테스트를 부탁하며 서로 피드백하는 19회차 게시판입니다.', { join: true });
   if (me.banned) return gate('이용이 제한되었습니다', '관리자에게 문의해 주세요.', { out: true });
   $('gate').hidden = true; $('who').textContent = me.nickname;
-  seatsReady = loadSeats(); route(); await load(true);
+  seatsReady = loadSeats(); route(); Push.sync(); askPush(); await load(true);
   if (joined) {
     await seatsReady;
     $('fMsg').textContent = `반갑습니다. 닉네임은 '${me.nickname}'이고 마이페이지에서 바꿀 수 있습니다. ` + (mySeat ? `${mySeat}번 자리에 연결됐습니다. 테두리가 진한 모니터를 눌러 사진을 붙여넣어 보세요.` : '자리가 연결되지 않았으니 관리자에게 알려 주세요.');
@@ -54,7 +54,7 @@ const back = () => history.state?.in ? history.back() : home();
 const backButton = () => iconBtn('back', '뒤로', back, { style: 'margin-left:-11px' });
 async function showMe() {
   openId = 'me'; $('feed').hidden = $('view').hidden = true; $('mine').hidden = false; scrollTo(0, 0);
-  $('who').textContent = me.nickname; $('mMsg').textContent = ''; $('mAdmin').hidden = !me.is_admin;
+  $('who').textContent = me.nickname; $('mMsg').textContent = ''; drawPush(); $('mAdmin').hidden = !me.is_admin;
   await seatsReady;
   const n = mySeat;
   $('mSeat').textContent = n ? `${team(n)}팀 ${n}번 자리 (나에게만 보입니다)` : '연결된 자리 없음';
@@ -392,11 +392,43 @@ $('pform').onsubmit = async e => {
 };
 
 // ── 버튼 ──
-const signOut = async to => { await sb.auth.signOut({ scope: 'local' }); location.href = to; };
+const signOut = async to => { await Push.off().catch(() => {}); await sb.auth.signOut({ scope: 'local' }); location.href = to; };
 $('out').onclick = () => signOut('/');
 $('gOut').onclick = () => signOut('/community');
 $('toMe').onclick = () => go('me', 1);
 $('mBack').onclick = back;
+// ── 새 글 알림 ──
+const drawPush = async () => { $('mPush').setAttribute('aria-checked', await Push.isOn()); };
+const saw = v => { try { return v ? localStorage.setItem('pushAsk', 'x') : localStorage.getItem('pushAsk'); } catch { return 'x'; } };
+function askPush() { $('ask').hidden = !Push.ok || Notification.permission !== 'default' || !!saw(); }   // 처음 한 번만 묻는다
+$('askX').onclick = () => { saw(1); $('ask').hidden = true; };
+$('askOn').onclick = async () => {
+  $('askOn').disabled = true;
+  try { await Push.on(); $('fMsg').textContent = '새 글 알림을 켰습니다. 마이페이지에서 끌 수 있습니다.'; } catch (e) { $('fMsg').textContent = e.message; }
+  $('askOn').disabled = false; saw(1); $('ask').hidden = true;
+};
+$('mPush').onclick = async () => {
+  const on = $('mPush').getAttribute('aria-checked') === 'true'; $('mPush').disabled = true; $('mMsg').textContent = on ? '' : '켜는 중';
+  try { await (on ? Push.off() : Push.on()); $('mMsg').textContent = on ? '새 글 알림을 껐습니다.' : '이 기기에서 새 글 알림을 켰습니다.'; saw(1); $('ask').hidden = true; } catch (e) { $('mMsg').textContent = e.message; }
+  await drawPush(); $('mPush').disabled = false;
+};
+// ── 버그 제보: 고르기만 해도 보낼 수 있다 ──
+const BUGS = ['화면이 깨지거나 겹쳐요', '버튼을 눌러도 반응이 없어요', '사진이 안 올라가요', '글이나 댓글이 안 올라가요', '시간이나 일정이 틀려요', '알림이 안 와요', '너무 느려요'];
+$('mBug').onclick = () => {
+  const text = el('textarea', { maxLength: 250, placeholder: '어디서 그랬는지 적어 주시면 더 빨리 고칩니다 (선택)' }); text.setAttribute('aria-label', '자세한 내용');
+  const msg = el('p', { className: 'msg' }), ok = el('button', { className: 'b', textContent: '제보하기' }); msg.setAttribute('role', 'status');
+  const list = el('div', { className: 'pick' }, ...[...BUGS, '직접 적기'].map(t => el('label', {}, el('input', { type: 'radio', name: 'bug', value: t, onchange: () => { msg.textContent = ''; if (t === '직접 적기') text.focus(); } }), t))); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', '어떤 문제인가요');
+  const d = el('dialog', { onclose: () => d.remove() }, el('div', { className: 'top' }, el('h2', { textContent: '버그 제보' }), iconBtn('x', '닫기', () => d.close())),
+    el('form', { className: 'enter', onsubmit: async e => {
+      e.preventDefault();
+      const c = list.querySelector(':checked')?.value, own = !c || c === '직접 적기', more = text.value.trim();
+      if (own && !more) { msg.textContent = c ? '어떤 문제인지 적어 주세요.' : '문제를 고르거나 적어 주세요.'; return; }
+      ok.disabled = true; msg.textContent = '보내는 중';
+      try { await run(sb.from('feedback').insert({ type: '버그', name: me.nickname, body: own ? more : more ? `${c}: ${more}` : c })); d.close(); $('mMsg').textContent = '제보했습니다. 고맙습니다!'; scrollTo(0, 0); }
+      catch (err) { msg.textContent = err.message; ok.disabled = false; }
+    } }, list, text, el('p', { className: 'note', textContent: '제보 내용은 의견 목록에 공개되고, 닉네임은 관리자에게만 보입니다.' }), msg, ok));
+  document.body.append(d); d.showModal();
+};
 $('mPosts').onclick = () => go('mine', 1);
 $('cheer').onclick = cheer;
 $('pwc').onclick = async () => { if (await changePassword()) { $('mMsg').textContent = '비밀번호를 바꿨습니다.'; scrollTo(0, 0); } };

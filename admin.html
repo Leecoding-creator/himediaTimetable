@@ -62,7 +62,7 @@ main{padding-bottom:calc(120px + var(--sb))}
 <script src="/config.js"></script>
 <script src="/auth.js"></script>
 <script>
-const TYPES = ['디자인', '앱 개선'];
+const TYPES = ['디자인', '앱 개선', '버그'];
 let items = [], drafts = new Map(), picked = new Set();
 const stamp = t => new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' });
 const view = l => l.map(c => ({ id: c.id, at: stamp(c.created_at), type: c.type, name: c.name, text: c.body, edited: c.edited }));

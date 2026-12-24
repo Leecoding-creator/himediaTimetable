@@ -37,3 +37,15 @@ self.addEventListener('fetch', e => {
   if ((own && /^\/(icons|vendor)\//.test(u.pathname)) || u.host === 'cdn.jsdelivr.net') e.respondWith(asset(e.request));
   else if (own && ['/schedule.js', '/float.js', '/manifest.webmanifest'].includes(u.pathname)) e.respondWith(fresh(e.request));
 });
+
+
+// 새 글 알림
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch { /* 내용이 없어도 알림은 띄워야 한다 */ }
+  e.waitUntil(self.registration.showNotification(d.title || '새 글이 올라왔습니다', { body: d.body || '커뮤니티에서 확인해 보세요', tag: d.tag, icon: '/icons/icon-192.png', data: { url: d.url || '/community' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || '/community', location.origin).href;
+  e.waitUntil(self.clients.openWindow(url));
+});
