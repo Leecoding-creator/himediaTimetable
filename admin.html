@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<title>의견 관리</title>
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root{--bg:#f3f5f6;--card:#fff;--ink:#1b2527;--sub:#5a686b;--line:#dbe1e3;--accent:#294b46;--on:#fff;--red:#a8322d;--on-red:#fff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#12191a;--card:#1b2426;--ink:#e8eeee;--sub:#9daaac;--line:#303c3e;--accent:#a9d3c7;--on:#12191a;--red:#ff9a90;--on-red:#12191a}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5;word-break:keep-all}
+main{max-width:640px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+h1{font-size:24px;letter-spacing:-.02em}
+a,.plain{color:var(--sub);background:none;border:0;font:inherit;font-size:15px;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;padding:0;cursor:pointer}
+input[type=password],textarea,select{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+textarea{resize:vertical;min-height:72px;display:block}
+select{width:auto;min-height:44px}
+button.b{font:inherit;font-weight:700;min-height:48px;border:0;border-radius:12px;padding:0 18px;background:var(--accent);color:var(--on);cursor:pointer}
+button.b.red{background:var(--red);color:var(--on-red)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#login{display:grid;gap:12px;margin-top:24px;max-width:360px}
+#msg{min-height:24px;font-size:15px;margin:8px 0}
+.all{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.it{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px}
+.it.ch{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.row label{display:flex;align-items:center;gap:10px;flex:1;min-height:44px;min-width:0}
+.who{min-width:0;overflow-wrap:anywhere}.who b{display:block}.who small{color:var(--sub);font-size:13px}
+.none{font-weight:400;color:var(--sub)}
+.empty{padding:40px 0;text-align:center;color:var(--sub)}
+#act{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+#act div{max-width:608px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog{margin:auto;width:min(360px,calc(100vw - 32px));border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);padding:20px}
+dialog::backdrop{background:rgb(0 0 0/.4)}
+dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+dialog .plain{justify-content:center;border:1px solid var(--line);border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1>의견 관리</h1><a href="/">시간표로</a></div>
+  <form id="login" hidden>
+    <label for="pw">관리자 비밀번호</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="b" id="go">로그인</button>
+  </form>
+  <p id="msg" role="status">불러오는 중</p>
+  <section id="panel" hidden>
+    <div class="top"><label class="all"><input type="checkbox" id="all">전체 선택</label><button class="plain" id="out">로그아웃</button></div>
+    <div id="list"></div>
+  </section>
+</main>
+<div id="act" hidden><div><button class="b red" id="del">삭제</button><button class="b" id="save">저장</button></div></div>
+<dialog id="ask" aria-labelledby="askT"><p id="askT"></p><div><button class="plain" id="no">취소</button><button class="b red" id="yes">삭제</button></div></dialog>
+<script>
+const $ = id => document.getElementById(id), TYPES = ['디자인', '앱 개선'];
+let items = [], drafts = new Map(), picked = new Set();
+async function api(body) {
+  let r, j;
+  try {
+    r = await fetch('/api/admin', body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    j = await r.json();
+  } catch { throw new Error('연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
+  if (!r.ok) throw Object.assign(new Error(j.error), { status: r.status });
+  return j;
+}
+function screen(on) { $('login').hidden = on; $('panel').hidden = $('act').hidden = !on; }
+function fail(e) { if (e.status === 401) screen(false); $('msg').textContent = e.message; }
+const el = (t, p) => Object.assign(document.createElement(t), p);
+const edited = () => items.filter(c => { const d = drafts.get(c.id); return d && (d.text.trim() !== c.text || d.type !== c.type); });
+
+function bar() {
+  const n = edited().length;
+  $('del').textContent = picked.size ? `${picked.size}개 삭제` : '삭제'; $('del').disabled = !picked.size;
+  $('save').textContent = n ? `수정 ${n}건 저장` : '수정 저장'; $('save').disabled = !n;
+  $('all').checked = items.length > 0 && picked.size === items.length;
+  $('all').indeterminate = picked.size > 0 && picked.size < items.length;
+  const ids = new Set(edited().map(c => c.id));
+  document.querySelectorAll('.it').forEach(x => x.classList.toggle('ch', ids.has(x.dataset.id)));
+}
+function draw() {
+  $('list').replaceChildren(...(items.length ? items.map(c => {
+    const d = drafts.get(c.id) || { type: c.type, text: c.text };
+    const set = p => { Object.assign(d, p); drafts.set(c.id, d); bar(); };
+    const box = el('div', { className: 'it' }), row = el('div', { className: 'row' }), lab = el('label'), who = el('span', { className: 'who' });
+    box.dataset.id = c.id;
+    const chk = el('input', { type: 'checkbox', checked: picked.has(c.id), onchange: e => { e.target.checked ? picked.add(c.id) : picked.delete(c.id); bar(); } });
+    who.append(el('b', { textContent: c.name || '이름 없음', className: c.name ? '' : 'none' }), el('small', { textContent: c.at + (c.edited ? ', 수정됨' : '') }));
+    lab.append(chk, who);
+    const sel = el('select', { onchange: e => set({ type: e.target.value }) });
+    sel.setAttribute('aria-label', '종류');
+    sel.append(...TYPES.map(t => el('option', { textContent: t, value: t }))); sel.value = d.type;
+    const ta = el('textarea', { value: d.text, maxLength: 300, oninput: e => set({ text: e.target.value }) });
+    ta.setAttribute('aria-label', '내용');
+    row.append(lab, sel); box.append(row, ta); return box;
+  }) : [el('p', { className: 'empty', textContent: '아직 의견이 없습니다.' })]));
+  bar();
+}
+async function load() {
+  try { items = (await api()).comments; screen(true); $('msg').textContent = `의견 ${items.length}개`; draw(); }
+  catch (e) { screen(false); $('msg').textContent = e.status === 401 ? '' : e.message; }
+}
+async function commit(body, done) {
+  $('del').disabled = $('save').disabled = true; $('msg').textContent = '저장하는 중';
+  try {
+    items = (await api({ action: 'save', ...body })).comments;
+    // 이번에 처리하지 않은 수정/선택은 유지
+    for (const e of body.edits || []) drafts.delete(e.id);
+    for (const id of body.deletes || []) { drafts.delete(id); picked.delete(id); }
+    const live = new Set(items.map(c => c.id));
+    picked = new Set([...picked].filter(id => live.has(id)));
+    $('msg').textContent = done; draw(); scrollTo(0, 0);
+  } catch (e) { fail(e); bar(); }
+}
+$('login').onsubmit = async e => {
+  e.preventDefault(); $('go').disabled = true; $('msg').textContent = '확인하는 중';
+  try { await api({ action: 'login', password: $('pw').value }); $('pw').value = ''; await load(); } catch (err) { $('msg').textContent = err.message; }
+  $('go').disabled = false;
+};
+$('out').onclick = async () => { try { await api({ action: 'logout' }); } catch (e) { return fail(e); } items = []; drafts.clear(); picked.clear(); $('list').replaceChildren(); screen(false); $('msg').textContent = '로그아웃했습니다.'; };
+$('all').onchange = e => { picked = new Set(e.target.checked ? items.map(c => c.id) : []); draw(); };
+$('save').onclick = () => {
+  const list = edited().map(c => ({ id: c.id, ...drafts.get(c.id) }));
+  if (list.some(e => !e.text.trim())) return $('msg').textContent = '내용이 빈 의견이 있습니다. 지우려면 선택해서 삭제해 주세요.', scrollTo(0, 0);
+  commit({ edits: list }, `${list.length}건을 수정했습니다.`);
+};
+$('del').onclick = () => { $('askT').textContent = `선택한 의견 ${picked.size}개를 삭제할까요?`; $('ask').showModal(); };
+$('no').onclick = () => $('ask').close();
+$('yes').onclick = () => { $('ask').close(); const ids = [...picked]; commit({ deletes: ids }, `${ids.length}개를 삭제했습니다.`); };
+load();
+</script>
+</body>
+</html>

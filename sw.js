@@ -1,5 +1,5 @@
 // 화면은 네트워크 우선(새 배포가 바로 보임), 끊기거나 3초 넘게 느리면 저장본 사용
-const CACHE = 'timetable-v1';
+const CACHE = 'timetable-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(
@@ -25,7 +25,7 @@ async function asset(req) {
 }
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.pathname.startsWith('/api/')) return;   // 의견은 항상 서버에서
+  if (e.request.method !== 'GET' || u.pathname.startsWith('/api/') || u.pathname.startsWith('/admin')) return;   // 의견과 관리자는 항상 서버에서
   if (e.request.mode === 'navigate') e.respondWith(page(e.request, e));
   else if (u.origin === location.origin || u.host === 'cdn.jsdelivr.net') e.respondWith(asset(e.request));
 });
