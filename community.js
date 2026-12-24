@@ -21,7 +21,7 @@ async function start(joined) {
   $('gate').hidden = true; $('who').textContent = me.nickname;
   const id = +new URLSearchParams(location.search).get('p');
   show(id || null); await load(true);
-  if (joined) $('fMsg').textContent = `${me.nickname} 이름으로 가입했습니다. 다음에도 같은 이름과 비밀번호로 들어오세요.`;
+  if (joined) $('fMsg').textContent = `반갑습니다. 닉네임은 '${me.nickname}'입니다. 맨 아래에서 바꿀 수 있습니다.`;
 }
 
 // ── 목록 ──
@@ -120,7 +120,7 @@ async function removePost(p, msg) {
 function thumbs() {
   document.querySelectorAll('#thumbs>div').forEach(x => x.remove());
   pics.forEach(p => $('pick').before(el('div', {}, el('img', { src: p.src, alt: '' }), el('button', { type: 'button', className: 'x', onclick: () => { pics = pics.filter(q => q !== p); thumbs(); } }, el('span', { textContent: '빼기' })))));
-  $('pick').hidden = pics.length >= 4;
+  $('pick').hidden = pics.length >= 4; $('paste').hidden = pics.length >= 4 || !navigator.clipboard?.read;
 }
 const syncKind = () => { $('closeL').hidden = new FormData($('pform')).get('kind') !== 'ask'; };
 function compose(p) {
@@ -147,15 +147,32 @@ async function shrink(file) {
     throw 0;
   } finally { URL.revokeObjectURL(src); }
 }
-$('file').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
+async function addPics(files) {
+  if (!files.length) return;
   $('pMsg').textContent = files.length > 4 - pics.length ? '사진은 4장까지 올릴 수 있습니다.' : '';
   for (const f of files.slice(0, 4 - pics.length)) {
     try { const blob = await shrink(f); pics.push({ blob, src: URL.createObjectURL(blob) }); }
     catch { $('pMsg').textContent = '열 수 없는 사진이 있습니다. JPG나 PNG로 올려 주세요.'; }
   }
   thumbs();
+}
+$('file').onchange = e => { const files = [...e.target.files]; e.target.value = ''; addPics(files); };
+// 스크린샷 붙여넣기: Ctrl+V, 또는 폰에서는 붙여넣기 버튼
+addEventListener('paste', e => {
+  if (!$('pdlg').open) return;
+  const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
+  // 엑셀처럼 글자와 그림이 함께 복사된 경우, 입력칸에서는 글자를 붙여넣는다
+  if (!files.length || (e.target.closest?.('input,textarea') && e.clipboardData.getData('text/plain'))) return;
+  e.preventDefault(); addPics(files);
+});
+$('paste').onclick = async () => {
+  try {
+    const files = [];
+    for (const it of await navigator.clipboard.read()) { const t = it.types.find(t => t.startsWith('image/')); if (t) files.push(await it.getType(t)); }
+    if (files.length) await addPics(files); else $('pMsg').textContent = '복사된 사진이 없습니다. 스크린샷을 복사한 뒤 눌러 주세요.';
+  } catch { $('pMsg').textContent = '붙여넣기가 허용되지 않았습니다. 사진 추가로 올려 주세요.'; }
 };
+$('pHint').hidden = !matchMedia('(hover:hover) and (pointer:fine)').matches;   // 키보드가 있는 PC에서만 안내
 $('pform').onchange = syncKind;
 $('pform').onsubmit = async e => {
   e.preventDefault();
@@ -188,6 +205,25 @@ $('pform').onsubmit = async e => {
 const signOut = async () => { await sb.auth.signOut({ scope: 'local' }); location.href = location.pathname; };
 $('out').onclick = $('gOut').onclick = signOut;
 $('pwc').onclick = async () => { if (await changePassword()) { $('fMsg').textContent = '비밀번호를 바꿨습니다.'; scrollTo(0, 0); } };
+$('nickc').onclick = () => {
+  const inp = el('input', { value: me.nickname, minLength: 2, maxLength: 12, required: true, autocomplete: 'off' }); inp.setAttribute('aria-label', '닉네임');
+  const msg = el('p', { className: 'msg' }), dice = el('button', { type: 'button', className: 'b line', textContent: '랜덤으로 뽑기' }), ok = el('button', { className: 'b', textContent: '저장' });
+  const save = async nick => {
+    dice.disabled = ok.disabled = true;
+    try {
+      const r = await run(sb.rpc('set_nickname', { nick }));
+      if (r.error) msg.textContent = { length: '닉네임은 2~12자로 적어 주세요.', reserved: '쓸 수 없는 닉네임입니다.', taken: '이미 쓰고 있는 닉네임입니다.', rate: '너무 자주 바꿨습니다. 1시간 뒤에 다시 해 주세요.' }[r.error] || OFFLINE;
+      else {
+        inp.value = me.nickname = $('who').textContent = r.nick; load(true);
+        if (nick === null) msg.textContent = `'${r.nick}'(으)로 바꿨습니다.`; else d.close();
+      }
+    } catch (e) { msg.textContent = e.message; }
+    dice.disabled = ok.disabled = false;
+  };
+  const d = el('dialog', { onclose: () => d.remove() }, el('div', { className: 'top' }, el('h2', { textContent: '닉네임 변경' }), el('button', { className: 'plain', textContent: '닫기', onclick: () => d.close() })),
+    el('form', { className: 'enter', onsubmit: e => { e.preventDefault(); save(inp.value); } }, inp, msg, el('div', { className: 'two', style: 'margin-top:0' }, dice, ok)));
+  dice.onclick = () => save(null); document.body.append(d); d.showModal();
+};
 $('leave').onclick = async () => {
   if (!await confirmBox('탈퇴하면 내 글, 댓글, 사진이 모두 삭제되고 되돌릴 수 없습니다. 탈퇴할까요?', '탈퇴')) return;
   try {

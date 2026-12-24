@@ -39,8 +39,7 @@ Deno.serve(async (req) => {
       const r = await db.auth.admin.updateUserById(t.id, { password });
       if (r.error) throw r.error;
       await rpc("svc_kick", { target: t.id });
-      const admin = (await me.rpc("me")).data?.[0]?.nickname ?? "관리자";
-      await rpc("svc_log", { nick: admin, what: "비밀번호 초기화", info: t.nickname, ip: null });
+      await me.rpc("admin_log_reset", { target: t.id });
       return out({ password });
     }
 

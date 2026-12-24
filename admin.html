@@ -86,15 +86,15 @@ function draw() {
 }
 const act = async (f, ok) => { try { await f(); if (ok) $('msg').textContent = ok; } catch (e) { fail(e); } if (ok || $('msg').textContent) scrollTo(0, 0); };
 async function members() {
-  $('mem').replaceChildren(...(await run(sb.rpc('admin_members'))).map(m => {
-    const row = el('div', { className: 'mem' }, el('span', { className: 'who' }, el('b', { textContent: m.nickname + (m.is_admin ? ' (관리자)' : m.banned ? ' (차단됨)' : '') }), el('small', { textContent: '마지막 로그인 ' + (m.last_in ? stamp(m.last_in) : '없음') })));
+  $('mem').replaceChildren(...(await run(sb.rpc('admin_people'))).map(m => {
+    const row = el('div', { className: 'mem' }, el('span', { className: 'who' }, el('b', { textContent: m.name + (m.is_admin ? ' (관리자)' : m.banned ? ' (차단됨)' : '') }), el('small', { textContent: `닉네임 ${m.nickname}, 마지막 로그인 ` + (m.last_in ? stamp(m.last_in) : '없음') })));
     if (!m.is_admin) row.append(el('span', { style: 'display:flex;gap:16px;flex:none' },
       el('button', { className: 'plain', textContent: '비밀번호 초기화', onclick: async () => {
-        if (!await confirmBox(`${m.nickname} 님의 비밀번호를 초기화할까요? 지금 비밀번호는 못 쓰게 되고 임시 비밀번호가 나옵니다.`, '초기화')) return;
-        try { showPassword(m.nickname, (await server({ action: 'reset', target: m.id })).password); logs(true).catch(fail); } catch (e) { fail(e); scrollTo(0, 0); }
+        if (!await confirmBox(`${m.name} 님의 비밀번호를 초기화할까요? 지금 비밀번호는 못 쓰게 되고 임시 비밀번호가 나옵니다.`, '초기화')) return;
+        try { showPassword(m.name, (await server({ action: 'reset', target: m.id })).password); logs(true).catch(fail); } catch (e) { fail(e); scrollTo(0, 0); }
       } }),
       el('button', { className: 'plain', textContent: m.banned ? '차단 풀기' : '차단', onclick: async () => {
-        if (!m.banned && !await confirmBox(`${m.nickname} 님을 차단할까요? 커뮤니티를 보거나 쓸 수 없게 됩니다.`, '차단')) return;
+        if (!m.banned && !await confirmBox(`${m.name} 님을 차단할까요? 커뮤니티를 보거나 쓸 수 없게 됩니다.`, '차단')) return;
         act(async () => { await run(sb.rpc('admin_ban', { target: m.id, value: !m.banned })); await members(); await logs(true); }, m.banned ? '차단을 풀었습니다.' : '차단했습니다.');
       } })));
     return row;
@@ -119,7 +119,7 @@ async function load() {
   try {
     const me = (await run(sb.rpc('me')))[0];
     if (!me?.is_admin) {
-      $('login').hidden = true; $('msg').textContent = me ? `${me.nickname} 이름은 관리자가 아닙니다.` : '없는 계정입니다.';
+      $('login').hidden = true; $('msg').textContent = me ? '관리자 계정이 아닙니다.' : '없는 계정입니다.';
       $('msg').append(' ', el('button', { className: 'plain', textContent: '로그아웃', onclick: signOut })); return;
     }
     items = view(await run(sb.rpc('admin_feedback'))); screen(true); $('msg').textContent = `의견 ${items.length}개`; draw(); await members(); await logs(true);

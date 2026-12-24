@@ -43,6 +43,7 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
 #thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 #thumbs .x{position:absolute;inset:0;border:0;background:none;display:flex;align-items:flex-end;padding:0}
 #thumbs .x span{width:100%;background:rgb(0 0 0/.6);color:#fff;font-size:13px;padding:3px}
+#paste{border:1.5px dashed var(--sub);background:none;font-size:14px;color:var(--sub);padding:0}
 #pick{border:1.5px dashed var(--sub);display:grid;place-items:center;font-size:14px;color:var(--sub);cursor:pointer}
 #pick input{position:absolute;opacity:0;inset:0;cursor:pointer}
 </style>
@@ -51,7 +52,7 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
 <main>
   <section id="gate" class="gate"><h1 id="gT">커뮤니티</h1><p id="gP">불러오는 중</p>
     <div id="join" hidden></div>
-    <p class="note" id="gN" hidden>처음 쓰는 이름이면 바로 가입되고, 있는 이름이면 로그인됩니다. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요. 로그인과 글쓰기 기록은 관리자가 볼 수 있고 30일 뒤 지워집니다.</p>
+    <p class="note" id="gN" hidden>처음 쓰는 이름이면 바로 가입되고, 있는 이름이면 로그인됩니다. 이름은 관리자만 볼 수 있고, 다른 사람에게는 랜덤 닉네임이 보입니다. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요. 로그인과 글쓰기 기록은 관리자가 볼 수 있고 30일 뒤 지워집니다.</p>
     <button class="plain" id="gOut" hidden>다른 이름으로 들어가기</button>
     <a class="plain" href="/">시간표로</a>
   </section>
@@ -62,7 +63,7 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
     <p class="msg" id="fMsg" role="status"></p>
     <div id="list"></div>
     <button class="b line" id="more" hidden>더 보기</button>
-    <div class="top note" style="margin-top:24px"><span id="who"></span><span style="display:flex;gap:16px"><button class="plain" id="pwc">비밀번호 변경</button><button class="plain" id="out">로그아웃</button><button class="plain" id="leave">탈퇴</button></span></div>
+    <div class="note" style="margin-top:24px"><p>내 닉네임: <b id="who" style="color:var(--ink)"></b></p><span style="display:flex;flex-wrap:wrap;gap:0 18px"><button class="plain" id="nickc">닉네임 변경</button><button class="plain" id="pwc">비밀번호 변경</button><button class="plain" id="out">로그아웃</button><button class="plain" id="leave">탈퇴</button></span></div>
     <button class="b" id="write">글쓰기</button>
   </section>
 
@@ -80,7 +81,8 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
     <textarea id="body" maxlength="1000" aria-label="내용" placeholder="무엇을 만들었는지, 어떤 의견이 필요한지 적어 주세요"></textarea>
     <input id="link" inputmode="url" maxlength="500" autocapitalize="none" autocomplete="off" aria-label="링크 (선택)" placeholder="링크 (선택)">
     <label class="f" id="closeL" hidden>마감일 (선택)<input id="closes" type="date"></label>
-    <div id="thumbs"><label id="pick">사진 추가<input type="file" id="file" accept="image/*" multiple></label></div>
+    <div id="thumbs"><label id="pick">사진 추가<input type="file" id="file" accept="image/*" multiple></label><button type="button" id="paste" hidden>붙여넣기</button></div>
+    <p class="note" id="pHint" hidden>스크린샷을 찍고 Ctrl+V로 바로 붙여넣을 수 있습니다.</p>
     <p class="msg" id="pMsg" role="status"></p>
     <button class="b" id="pGo">올리기</button>
   </form>
