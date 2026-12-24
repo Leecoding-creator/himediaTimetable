@@ -50,9 +50,6 @@ const Schedule = (() => {
   }
   const dur = m => m >= 60 ? `${m / 60 | 0}시간${m % 60 ? ` ${m % 60}분` : ''}` : m + '분';
 
-  // 남은 비율: 끝나기 전에는 0%가 되지 않게 올림
-  const pct = (left, all) => Math.ceil(left / all * 100) + '%';
-
   // 지금 수업 상태: 메인의 위쪽 네모와 띄우기 창이 함께 쓴다
   function now() {
     const t = kst(), today = byDate[t.date], next = days.find(d => d.date > t.date);
@@ -61,7 +58,7 @@ const Schedule = (() => {
       t, today, next, live: !!cur,
       label: cur ? '오늘 수업 진행 중' : '오늘 수업',
       big: cur ? cur.name : !today ? '없음' : t.min < today.s ? '시작 전' : '끝',
-      rows: !cur ? [] : [[cur.name, dur(cur.e - t.min), pct(cur.e - t.min, cur.e - cur.s)], ...(t.min < meal.s ? [[meal.name + '까지', dur(meal.s - t.min), pct(meal.s - t.min, meal.s - today.s)]] : []), ['종료까지', dur(today.e - t.min), pct(today.e - t.min, today.e - today.s)]],
+      rows: !cur ? [] : [[cur.name, dur(cur.e - t.min)], ...(t.min < meal.s ? [[meal.name + '까지', dur(meal.s - t.min)]] : []), ['종료까지', dur(today.e - t.min)]],
       range: today ? `${hm(today.s)}~${hm(today.e)}` : '',
       upcoming: today && t.min < today.s ? today : next
     };
