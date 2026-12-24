@@ -170,6 +170,7 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
     <textarea id="body" maxlength="1000" aria-label="내용" placeholder="무엇을 만들었는지, 어떤 의견이 필요한지 적어 주세요"></textarea>
     <input id="link" inputmode="url" maxlength="500" autocapitalize="none" autocomplete="off" aria-label="링크 (선택)" placeholder="링크 (선택)">
     <label class="f" id="closeL" hidden>마감일 (선택)<input id="closes" type="date"></label>
+    <label class="see" style="min-height:32px"><input type="checkbox" id="real">실명으로 올리기 <span class="note">(기본은 닉네임)</span></label>
     <div id="thumbs"><label id="pick" class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4 3.500 2.800L16 12l4.500 4"/></svg>사진<input type="file" id="file" accept="image/*" multiple></label><button type="button" id="paste" class="ico" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.500" width="14" height="16.500" rx="2.500"/><rect x="9" y="2.800" width="6" height="3.800" rx="1.200"/><path d="M12 10.500v6M9 13.500h6"/></svg>붙여넣기</button></div>
     <p class="note" id="pHint" hidden>스크린샷을 찍고 Ctrl+V로 바로 붙여넣을 수 있습니다.</p>
     <p class="msg" id="pMsg" role="status"></p>

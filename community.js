@@ -1,5 +1,5 @@
 const PAGE = 15, KIND = { share: '만든 것', ask: '참여 요청' };
-const COLS = 'id,author,kind,title,body,link,images,closes_on,created_at,updated_at,profiles!posts_author_fkey(nickname),comments(count)';
+const COLS = 'id,author,kind,title,body,link,images,closes_on,created_at,updated_at,real,author_name,profiles!posts_author_fkey(nickname),comments(count)';
 let user = null, me = null, kind = '', posts = [], openId = null, editing = null, pics = [], seq = 0;
 const TEAMS = [[1, 2, 3], [4, 5, 6], [13, 12, 11], [10, 9, 8, 7]];   // 강의실 자리 배치: 1팀 윗줄, 2팀 윗줄, 1팀 아랫줄, 2팀 아랫줄
 const thumb = p => p.replace('.jpg', '_t.jpg');
@@ -202,7 +202,7 @@ async function signPaths(paths) {
   for (const s of await run(sb.storage.from('posts').createSignedUrls(need, 86400))) if (s.signedUrl) urls.set(s.path, s.signedUrl);
 }
 function meta(p) {
-  const m = el('div', { className: 'meta' }, el('span', { className: 'kind ' + p.kind, textContent: KIND[p.kind] }), el('span', { textContent: p.profiles.nickname }), el('span', { textContent: when(p.created_at) }));
+  const m = el('div', { className: 'meta' }, el('span', { className: 'kind ' + p.kind, textContent: KIND[p.kind] }), el('span', { textContent: p.author_name || p.profiles.nickname }), el('span', { textContent: when(p.created_at) }));
   if (p.closes_on) m.append(el('span', { textContent: p.closes_on < today() ? '마감됨' : p.closes_on === today() ? '오늘 마감' : `${+p.closes_on.slice(5, 7)}월 ${+p.closes_on.slice(8)}일 마감` }));
   return m;
 }
@@ -318,7 +318,7 @@ function compose(p) {
     $('pform').reset(); pics = [];
     if (p) {
       document.querySelector(`[name=kind][value=${p.kind}]`).checked = true;
-      $('title').value = p.title; $('body').value = p.body; $('link').value = p.link || ''; $('closes').value = p.closes_on || '';
+      $('title').value = p.title; $('body').value = p.body; $('link').value = p.link || ''; $('closes').value = p.closes_on || ''; $('real').checked = !!p.real;
       pics = p.images.map(path => ({ path, src: urls.get(path) || '' }));
     }
   }
@@ -380,7 +380,7 @@ $('pform').onsubmit = async e => {
       if (!path) { path = `${user.id}/${crypto.randomUUID()}.jpg`; await run(sb.storage.from('posts').upload(path, p.blob, { contentType: 'image/jpeg' })); added.push(path); await run(sb.storage.from('posts').upload(thumb(path), p.small, { contentType: 'image/jpeg' })); }
       images.push(path);
     }
-    const row = { kind: k, title: $('title').value.trim(), body: $('body').value.trim(), link: link || null, images, closes_on: k === 'ask' && $('closes').value || null };
+    const row = { kind: k, title: $('title').value.trim(), body: $('body').value.trim(), link: link || null, images, closes_on: k === 'ask' && $('closes').value || null, real: $('real').checked };
     if (editing) {
       if (!(await run(sb.from('posts').update(row).eq('id', editing.id).select('id'))).length) throw new Error('이미 삭제된 글입니다.');
       dropFiles(editing.images.filter(i => !images.includes(i)));
