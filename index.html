@@ -91,10 +91,12 @@ details[open] summary{margin-bottom:16px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--sub);margin:4px 0 16px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 footer{font-size:14px;color:var(--sub)}
-#fb{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(16px + var(--sb));min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:600}
+#dock{position:fixed;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:calc(16px + var(--sb));display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#dock>*{pointer-events:auto;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+#dock a{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+@media(max-width:350px){#dock>*{padding:0 12px;font-size:14px}}
 dialog{position:fixed;inset:auto auto calc(16px + var(--sb)) 16px;margin:0;width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 32px - var(--st) - var(--sb));overscroll-behavior:contain;border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink);padding:16px 20px 20px;overflow:auto}
-#detail:not([hidden])~#fb,#detail:not([hidden])~#ins{display:none}
-#ins{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + var(--sb));min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:600}
+#detail:not([hidden])~#dock{display:none}
 #insDlg ol{list-style:decimal;padding-left:22px;display:block;font-size:16px;line-height:1.8}
 #insDlg li{display:list-item;padding:0;color:var(--ink);font-size:16px}
 @media(max-width:480px){dialog{width:calc(100vw - 32px)}}
@@ -156,8 +158,7 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1
   </details>
   <footer>일정은 실무자 회사 사정으로 조정될 수 있습니다. 강의실 게시물 기준(2026년 12월 24일 확인).</footer>
 </main>
-<button id="fb">의견 남기기</button>
-<button id="ins" hidden>앱 설치</button>
+<nav id="dock"><button id="fb">의견 남기기</button><button id="ins" hidden>앱 설치</button><a href="/community">커뮤니티</a></nav>
 <dialog id="insDlg" aria-labelledby="insT">
   <div class="dh"><h2 id="insT">홈 화면에 추가</h2><button id="insX">닫기</button></div>
   <ol><li>브라우저의 <b>공유</b> 버튼을 누릅니다</li><li><b>홈 화면에 추가</b>를 고릅니다</li><li><b>추가</b>를 누르면 끝입니다</li></ol>
@@ -178,6 +179,7 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1
   <div id="list"></div>
   <a class="adm" href="/admin">관리자</a>
 </dialog>
+<script src="/config.js" defer></script>
 <script>
 /* ===== 일정 데이터: 바뀌면 여기만 고치면 됩니다 =====
    날짜 뒤에 M = 멘토링 데이(12~21시), D = 데모데이(11~17시), 없으면 강의(09~18시) */
@@ -359,12 +361,17 @@ $('ins').onclick = async () => {
 $('insX').onclick = () => $('insDlg').close();
 
 // ===== 의견 =====
-async function api(opt) {
+const COLS = 'select=type,body,edited,created_at';   // 이름은 권한상 읽을 수 없다
+async function api(query, body) {
+  const S = window.SUPABASE;
+  if (!S?.url) throw new Error('의견 저장소가 아직 연결되지 않았습니다.');
   let r, j;
-  try { r = await fetch('/api/comments', opt); j = await r.json(); }
-  catch { throw new Error('연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
-  if (!r.ok) throw new Error(j.error);
-  return j;
+  try {
+    r = await fetch(`${S.url}/rest/v1/feedback?${query}`, { method: body ? 'POST' : 'GET', headers: { apikey: S.key, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: body && JSON.stringify(body) });
+    j = await r.json();
+  } catch { throw new Error('연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
+  if (!r.ok) throw new Error(String(j.message).includes('rate_limit') ? '의견이 몰리고 있습니다. 잠시 뒤 다시 남겨 주세요.' : '지금은 저장소에 연결할 수 없습니다. 잠시 뒤 다시 시도해 주세요.');
+  return j.map(c => ({ type: c.type, text: c.body, edited: c.edited, at: new Date(new Date(c.created_at).getTime() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') }));
 }
 function item(c) {
   const d = document.createElement('div'), s = document.createElement('small');
@@ -373,7 +380,7 @@ function item(c) {
 function listNote(m) { const p = document.createElement('p'); p.textContent = m; $('list').replaceChildren(p); }
 async function loadList() {
   listNote('불러오는 중');
-  try { const { comments } = await api(); comments.length ? $('list').replaceChildren(...comments.map(item)) : listNote('아직 의견이 없습니다.'); }
+  try { const comments = await api(COLS + '&order=id.desc&limit=50'); comments.length ? $('list').replaceChildren(...comments.map(item)) : listNote('아직 의견이 없습니다.'); }
   catch (e) { listNote(e.message); }
 }
 $('fb').onclick = () => { $('msg').textContent = ''; $('dlg').showModal(); loadList(); };
@@ -384,7 +391,7 @@ $('form').onsubmit = async e => {
   const text = $('text').value.trim(); if (!text) return;
   $('send').disabled = true; $('msg').textContent = '저장하는 중';
   try {
-    const { comment } = await api({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: new FormData($('form')).get('type'), text, name: $('name').value }) });
+    const [comment] = await api(COLS, { type: new FormData($('form')).get('type'), body: text, name: $('name').value.trim() });
     $('text').value = ''; $('msg').textContent = '저장했습니다.';
     $('list').querySelector('p')?.remove(); $('list').prepend(item(comment));
   } catch (err) { $('msg').textContent = err.message; }

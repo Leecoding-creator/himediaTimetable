@@ -7,41 +7,41 @@
 - **메인 화면**: 오늘 수업 상태(현재 교시, 점심/저녁, 종료까지 남은 시간)와 다음 수업 날짜·시간
 - **하루 시간표**: 위쪽 네모를 누르면 열림. 버튼, 스와이프, 달력으로 날짜 이동
 - **웹앱(PWA)**: 홈 화면에 설치, 인터넷 없이도 시간표 확인 가능
-- **의견 남기기**: 왼쪽 아래 버튼. 이름은 선택이며 관리자만 볼 수 있음
-- **관리자 페이지**: `/admin`. 비밀번호 로그인 후 의견을 한 번에 수정·삭제
+- **의견 남기기**: 왼쪽 아래 버튼. 로그인 없이 작성, 이름은 선택이며 관리자만 볼 수 있음
+- **커뮤니티** (`/community`): 구글 로그인과 초대 코드로 가입. 만든 것 공유, 설문·테스트 참여 요청, 사진 4장, 링크, 댓글
+- **관리자** (`/admin`): 관리자 구글 계정으로 로그인. 의견 일괄 수정·삭제, 회원 차단. 글과 댓글은 커뮤니티에서 삭제
 
 시간은 접속 기기와 관계없이 한국 시간 기준입니다.
 
 ## 구조
 
+빌드 과정이 없는 정적 페이지이고, 데이터와 로그인은 Supabase가 맡습니다.
+
 | 파일 | 역할 |
 |---|---|
-| `index.html` | 화면 전체 (빌드 과정 없음) |
-| `manifest.webmanifest`, `icons/` | 홈 화면 설치 정보와 아이콘 |
-| `sw.js` | 오프라인 저장 |
+| `index.html` | 시간표와 의견 창 |
+| `community.html`, `community.js` | 커뮤니티 |
 | `admin.html` | 관리자 페이지 |
-| `api/comments.js` | 의견 조회·추가 (이름은 내보내지 않음) |
-| `api/admin.js` | 관리자 로그인, 일괄 수정·삭제 |
-| `api/_store.js` | GitHub 저장소 읽기·쓰기 |
-| `vercel.json` | Vercel 설정 |
-
-의견은 별도 비공개 저장소 `himedia-feedback`의 `FEEDBACK.md`에 저장됩니다. 이름이 들어 있으므로 공개로 바꾸면 안 됩니다.
+| `auth.js`, `app.css` | 커뮤니티·관리자 공용 |
+| `config.js` | Supabase 주소와 공개용 키 |
+| `supabase/schema.sql` | 테이블, 권한(RLS), 함수 |
+| `sw.js`, `manifest.webmanifest`, `icons/` | 웹앱 설치와 오프라인 |
+| `vendor/` | supabase-js |
 
 ## 일정 수정
 
 `index.html`의 `DATA`를 고칩니다. 날짜 뒤 `M`은 멘토링 데이(12~21시), `D`는 데모데이(11~17시), 없으면 강의(09~18시)입니다.
 
-## 배포 (Vercel)
+## 배포
 
-1. Vercel에서 이 저장소를 Import, Framework Preset은 `Other`
-2. GitHub에 비공개 저장소 `himedia-feedback` 생성
-3. fine-grained token 발급: `himedia-feedback`만 선택, 권한은 `Contents: Read and write`
-4. Vercel 환경변수를 넣고 재배포
+`main`에 push하면 Vercel이 자동으로 배포합니다. Vercel 환경변수는 필요 없습니다.
 
-| 환경변수 | 값 |
-|---|---|
-| `GITHUB_TOKEN` | 위에서 발급한 토큰 |
-| `ADMIN_PASSWORD` | 관리자 비밀번호 (12자 이상, 다른 곳에서 쓰지 않는 것) |
-| `FEEDBACK_REPO` | 저장소 이름이 다를 때만. 예: `아이디/저장소` |
+## Supabase 설정 (처음 한 번)
 
-토큰과 비밀번호는 코드나 저장소에 절대 넣지 않습니다. 없어도 시간표는 동작하고 의견 기능만 꺼집니다. 비밀번호를 바꾸고 재배포하면 기존 로그인은 모두 풀립니다.
+1. SQL Editor에서 `supabase/schema.sql` 실행 후, 맨 아래 주석의 `insert`에 초대 코드와 관리자 이메일을 넣어 실행
+2. Authentication → Sign In / Providers에서 Google을 켜고 Email은 끄기
+3. Authentication → URL Configuration에서 Site URL과 Redirect URLs에 배포 주소 등록
+
+초대 코드 변경: `update private.settings set invite_code = '새코드';`
+
+`config.js`의 키는 공개용(publishable)입니다. secret / service_role 키, 초대 코드, 구글 클라이언트 보안 비밀번호는 저장소에 넣지 않습니다.

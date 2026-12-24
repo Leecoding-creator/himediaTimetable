@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<title>19회차 커뮤니티</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#12191a" media="(prefers-color-scheme:dark)">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="/app.css">
+<style>
+.tabs{display:flex;gap:8px;margin:8px 0 14px}
+.tabs button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.tabs [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+.post{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:0;overflow:hidden;margin-bottom:12px}
+.post .in{padding:14px 16px 16px}
+.post img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--sub)}
+.kind{color:var(--tag);border-radius:7px;padding:2px 8px;font-size:13px;font-weight:600}.kind.share{background:var(--share)}.kind.ask{background:var(--ask)}
+.post h2{font-size:18px;margin:8px 0 2px}
+.post p{color:var(--sub);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#write{position:fixed;right:max(16px,calc(50vw - 304px));bottom:calc(16px + var(--sb));border-radius:26px;min-height:52px;padding:0 22px}
+#more{width:100%}
+.view h1{margin:10px 0 6px}.view .body{white-space:pre-wrap;margin:14px 0}
+.view img{width:100%;border-radius:16px;display:block;margin-bottom:10px;background:var(--line);min-height:120px}
+.go{width:100%;min-height:56px;font-size:17px;flex-direction:column;line-height:1.3;padding:8px 16px;margin-bottom:8px}.go small{font-weight:400;font-size:13px;opacity:.85}
+.tools{display:flex;gap:20px;margin-bottom:8px}.del{color:var(--red)}
+.cm{padding:12px 0;border-top:1px solid var(--line)}.cm p{white-space:pre-wrap}.cm .meta{justify-content:space-between}
+#cform{display:grid;gap:8px;margin-top:8px}#cform textarea{min-height:64px;background:var(--card)}
+#pform{display:grid;gap:12px;margin-top:4px}
+#pform label.f{font-size:14px;color:var(--sub);display:grid;gap:4px}
+fieldset{border:0;padding:0;display:flex;gap:8px}
+fieldset label{flex:1;position:relative}fieldset input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+fieldset span{display:grid;place-items:center;min-height:48px;border:1px solid var(--line);border-radius:12px}
+fieldset input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+#thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#thumbs>*{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden}
+#thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+#thumbs .x{position:absolute;inset:0;border:0;background:none;display:flex;align-items:flex-end;padding:0}
+#thumbs .x span{width:100%;background:rgb(0 0 0/.6);color:#fff;font-size:13px;padding:3px}
+#pick{border:1.5px dashed var(--sub);display:grid;place-items:center;font-size:14px;color:var(--sub);cursor:pointer}
+#pick input{position:absolute;opacity:0;inset:0;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <section id="gate" class="gate"><h1 id="gT">커뮤니티</h1><p id="gP">불러오는 중</p>
+    <button class="b" id="gLogin" hidden>구글로 로그인</button>
+    <form id="join" class="gate" style="margin:0;width:100%" hidden>
+      <input id="code" aria-label="초대 코드" placeholder="초대 코드" autocomplete="off" autocapitalize="none" required>
+      <input id="nick" aria-label="닉네임" placeholder="닉네임 (2~12자)" minlength="2" maxlength="12" autocomplete="off" required>
+      <p class="note">다른 회원에게는 닉네임만 보입니다. 구글 이메일은 관리자만 볼 수 있습니다.</p>
+      <button class="b" id="joinB">들어가기</button>
+    </form>
+    <p class="msg" id="gMsg" role="status"></p>
+    <button class="plain" id="gOut" hidden>다른 계정으로 로그인</button>
+    <a class="plain" href="/">시간표로</a>
+  </section>
+
+  <section id="feed" hidden>
+    <div class="top"><h1>커뮤니티</h1><a class="plain" href="/">시간표로</a></div>
+    <div class="tabs" id="tabs"><button data-k="" aria-pressed="true">전체</button><button data-k="share" aria-pressed="false">만든 것</button><button data-k="ask" aria-pressed="false">참여 요청</button></div>
+    <p class="msg" id="fMsg" role="status"></p>
+    <div id="list"></div>
+    <button class="b line" id="more" hidden>더 보기</button>
+    <div class="top note" style="margin-top:24px"><span id="who"></span><span style="display:flex;gap:16px"><button class="plain" id="out">로그아웃</button><button class="plain" id="leave">탈퇴</button></span></div>
+    <button class="b" id="write">글쓰기</button>
+  </section>
+
+  <section id="view" class="view" hidden></section>
+</main>
+
+<dialog id="pdlg" aria-labelledby="pT">
+  <div class="top"><h2 id="pT">글쓰기</h2><button class="plain" id="pX">닫기</button></div>
+  <form id="pform">
+    <fieldset aria-label="종류">
+      <label><input type="radio" name="kind" value="share" checked><span>만든 것 공유</span></label>
+      <label><input type="radio" name="kind" value="ask"><span>참여 요청</span></label>
+    </fieldset>
+    <input id="title" maxlength="60" required aria-label="제목" placeholder="제목">
+    <textarea id="body" maxlength="1000" aria-label="내용" placeholder="무엇을 만들었는지, 어떤 의견이 필요한지 적어 주세요"></textarea>
+    <input id="link" inputmode="url" maxlength="500" autocapitalize="none" autocomplete="off" aria-label="링크 (선택)" placeholder="링크 (선택)">
+    <label class="f" id="closeL" hidden>마감일 (선택)<input id="closes" type="date"></label>
+    <div id="thumbs"><label id="pick">사진 추가<input type="file" id="file" accept="image/*" multiple></label></div>
+    <p class="msg" id="pMsg" role="status"></p>
+    <button class="b" id="pGo">올리기</button>
+  </form>
+</dialog>
+<script src="/vendor/supabase-2.121.0.js"></script>
+<script src="/config.js"></script>
+<script src="/auth.js"></script>
+<script src="/community.js"></script>
+</body>
+</html>
