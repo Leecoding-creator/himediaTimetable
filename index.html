@@ -64,7 +64,9 @@ li b{white-space:nowrap}
 li.rec{background:var(--rec)} li.gen{background:var(--gen)} li.demo{background:var(--demo);color:#1b2527}
 li.meal{color:var(--mentor);border:1px dashed var(--line);padding-block:7px}
 li.past{opacity:.55}
-li.cur{outline:3px solid var(--accent);outline-offset:-1px}
+li.cur{outline:3px solid var(--accent);outline-offset:-1px;position:relative}
+/* 지금 교시에서 지나간 만큼은 끝난 교시처럼 흐리게 */
+li.cur::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:var(--bg);opacity:.5;border-radius:8px 0 0 8px;pointer-events:none}
 .empty{background:var(--card);border-radius:8px;padding:28px 16px;text-align:center;color:var(--sub)}
 .nav{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center}
 .nav button{height:48px;border:1px solid var(--line);background:var(--card);border-radius:8px;display:grid;place-items:center}
@@ -227,13 +229,15 @@ function render() {
   else { big = today ? '오늘 수업 끝' : t.date < days[0].date ? '개강 전' : '오늘은 수업 없음'; sub = nextText; }
   $('now').textContent = big; $('nowSub').textContent = sub;
 
-  let done = 0;
+  let done = 0, part = 0;   // part: 지금 교시에서 지나간 만큼 (0~1)
   for (const d of days) for (const p of d.periods)
-    if (p.kind !== 'meal' && (d.date < t.date || (d.date === t.date && p.e <= t.min))) done++;
-  $('bar').style.width = done / total * 100 + '%';
+    if (p.kind === 'meal') continue; else if (d.date < t.date || (d.date === t.date && p.e <= t.min)) done++;
+    else if (d.date === t.date && t.min >= p.s) part = (t.min - p.s) / (p.e - p.s);
+  const at = (done + part) / total * 100;   // 전체 과정에서 지금이 몇 % 지점인지
+  $('bar').style.width = at + '%';
   $('hours').textContent = `${total}시간 중 ${done}시간 완료`;
   const dd = Math.round((utc(last.date) - utc(t.date)) / 864e5);
-  $('dday').textContent = dd > 0 ? `데모데이 D-${dd}` : dd === 0 ? '데모데이 D-DAY' : '';
+  $('dday').textContent = `${at.toFixed(1)}%` + (dd > 0 ? ` · 데모데이 D-${dd}` : dd === 0 ? ' · 데모데이 D-DAY' : '');
 
   // 선택한 날의 시간표
   const sel = picked || t.date, d = byDate[sel];
@@ -244,7 +248,7 @@ function render() {
   $('periods').innerHTML = d ? '<ol>' + d.periods.map(p => {
     const isToday = sel === t.date;
     const c = isToday && t.min >= p.s && t.min < p.e ? ' cur' : isToday && t.min >= p.e ? ' past' : '';
-    return `<li class="${p.kind}${c}"${c === ' cur' ? ' aria-current="time"' : ''}><b>${p.name}</b><span>${hm(p.s)}~${hm(p.e)}</span><span>${p.text}</span></li>`;
+    return `<li class="${p.kind}${c}"${c === ' cur' ? ` aria-current="time" style="--p:${((t.min - p.s) / (p.e - p.s) * 100).toFixed(1)}%"` : ''}><b>${p.name}</b><span>${hm(p.s)}~${hm(p.e)}</span><span>${p.text}</span></li>`;
   }).join('') + '</ol>' : `<div class="empty">수업이 없는 날입니다${next ? '<br>' + nextText : ''}</div>`;
 
   // 달력

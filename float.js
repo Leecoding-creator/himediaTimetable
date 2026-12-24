@@ -15,7 +15,7 @@
 body{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f3f5f6;color:#1b2527;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 4vw;padding:0 6vw;overflow:hidden;font-size:clamp(8px,min(4.1vw,17vh),30px);line-height:1.45;white-space:nowrap}
 body.live{background:#294b46;color:#fff}
 strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
-.r{justify-self:end;display:grid;grid-template-columns:auto auto;gap:0 .6em}.live .r{grid-template-columns:auto auto auto}.r b,.r i{text-align:right;font-style:normal}`;
+.r{justify-self:end;display:grid;grid-template-columns:auto auto;gap:0 .6em}.r b{text-align:right}`;
 
   // 메인에서는 다음 수업 네모 전체가 스위치이고, 커뮤니티에서는 위쪽 아이콘이 스위치다
   const nx = document.getElementById('nx'), page = nx ? null : document.querySelector('#feed nav');
@@ -32,7 +32,7 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
     const n = Schedule.now(), u = n.upcoming, mk = (t, x) => Object.assign(d.createElement(t), { textContent: x });
     const left = mk('div', n.label), right = mk('div', ''); right.className = 'r';
     left.append(mk('strong', n.big));
-    for (const [k, v, p] of n.live ? n.rows : u ? [['다음 수업', ''], [Schedule.label(u.date), Schedule.hm(u.s)]] : []) { right.append(mk('span', k), mk('b', v)); if (p) right.append(mk('i', p)); }
+    for (const [k, v] of n.live ? n.rows : u ? [['다음 수업', ''], [Schedule.label(u.date), Schedule.hm(u.s)]] : []) right.append(mk('span', k), mk('b', v));
     d.body.className = n.live ? 'live' : ''; d.body.replaceChildren(left, right);
   }
   async function open() {
