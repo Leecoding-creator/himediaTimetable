@@ -3,30 +3,28 @@
 // - 브라우저 규칙상 사용자가 클릭해야만 열린다. 스위치를 켜 두면 다음 방문 때 첫 클릭에 다시 띄운다
 // - 이 탭을 닫으면 같이 닫힌다. 위치는 사용자가 옮긴 곳을 브라우저가 기억한다
 (() => {
-  if (!('documentPictureInPicture' in window) || top !== self) return;
+  if (!('documentPictureInPicture' in window) || top !== self || !(document.getElementById('nx') || document.querySelector('#feed nav'))) return;
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11V6.500A2.500 2.500 0 0 0 17.500 4h-11A2.500 2.500 0 0 0 4 6.500v9A2.500 2.500 0 0 0 6.500 18H10"/><rect x="13" y="14" width="8" height="6" rx="1.500"/></svg>';
   const add = (doc, css) => { const s = doc.createElement('style'); s.textContent = css; doc.head.append(s); };
   add(document, `.pop{display:none!important}
-@media(min-width:1000px){.pop.ico{display:inline-flex!important}
-.pop.pill{display:inline-flex!important;position:fixed;top:20px;right:24px;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
-.pop[aria-pressed=true]{color:var(--accent)!important;font-weight:700}
-.sw{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;transition:background .2s}.sw::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--card);transition:transform .2s}
-[aria-pressed=true] .sw{background:var(--accent)}[aria-pressed=true] .sw::after{transform:translateX(16px)}
-.pop.pill svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}}`);
+@media(min-width:1000px){.pop.ico{display:inline-flex!important}.pop[aria-pressed=true]{color:var(--accent)!important;font-weight:700}
+#nx{position:relative}
+.pop.hint{display:inline-flex!important;position:absolute;left:0;right:0;bottom:26px;align-items:center;justify-content:center;gap:7px;border:0;background:none;padding:0;color:var(--sub);font:inherit;font-size:14px;cursor:pointer}
+.pop.hint svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}}`);
   const CSS = `*{box-sizing:border-box;margin:0}html,body{height:100%}
 body{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f3f5f6;color:#1b2527;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 4vw;padding:0 6vw;overflow:hidden;font-size:clamp(8px,min(4.1vw,17vh),30px);line-height:1.45;white-space:nowrap}
 body.live{background:#294b46;color:#fff}
 strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
 .r{justify-self:end;display:grid;grid-template-columns:auto auto;gap:0 .6em}.r b{text-align:right}`;
 
-  const page = document.getElementById('home') ? null : document.querySelector('#feed nav');   // 메인이면 오른쪽 위, 커뮤니티면 아이콘 줄
+  // 메인에서는 다음 수업 네모 전체가 스위치이고, 커뮤니티에서는 위쪽 아이콘이 스위치다
+  const nx = document.getElementById('nx'), page = nx ? null : document.querySelector('#feed nav');
   const btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'pop ' + (page ? 'ico' : 'pill'); btn.title = '켜 두면 다른 작업을 할 때도 남은 시간이 화면 위에 떠 있습니다';
+  btn.type = 'button'; btn.className = 'pop ' + (page ? 'ico' : 'hint'); btn.title = '켜 두면 다른 작업을 할 때도 남은 시간이 화면 위에 떠 있습니다';
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, set = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* 저장이 막혀도 띄우기는 된다 */ } };
   const show = () => {
     const on = !!documentPictureInPicture.window;
-    btn.setAttribute('aria-pressed', on); btn.innerHTML = ICON; btn.append('위젯');
-    if (!page) btn.append(Object.assign(document.createElement('i'), { className: 'sw' }));
+    btn.setAttribute('aria-pressed', on); btn.innerHTML = ICON; btn.append(page ? '위젯' : on ? '위젯 켜짐, 누르면 꺼집니다' : '누르면 위젯이 켜집니다');
   };
   show();
 
@@ -52,15 +50,17 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
     });
   }
   addEventListener('pagehide', () => { if (documentPictureInPicture.window) set('widgetAlive', null); });
-  btn.onclick = () => documentPictureInPicture.window ? documentPictureInPicture.window.close() : open();
+  // 폰 폭에서는 네모가 탱글하게 움직이기만 한다
+  const toggle = () => { if (innerWidth < 1000) return; documentPictureInPicture.window ? documentPictureInPicture.window.close() : open(); };
+  (nx || btn).addEventListener('click', toggle);
   // 켜 둔 사람이 다시 들어오면 첫 클릭에 띄운다 (다른 탭이 이미 띄우고 있으면 건너뛴다)
   if (get('widget') === 'on') document.addEventListener('click', function first(e) {
     if (e.target.closest?.('a[href]') || Date.now() - (+get('widgetAlive') || 0) < 5000) return;
     document.removeEventListener('click', first);
-    if (btn.contains(e.target) || documentPictureInPicture.window || innerWidth < 1000 || get('widget') !== 'on') return;
+    if ((nx || btn).contains(e.target) || documentPictureInPicture.window || innerWidth < 1000 || get('widget') !== 'on') return;
     open();
   });
-  page ? page.prepend(btn) : document.body.append(btn);
+  page ? page.prepend(btn) : nx?.append(btn);
   // 창을 띄운 채 다른 화면으로 가면 창이 닫히므로, 그동안은 새 탭에서 연다
   document.addEventListener('click', e => {
     const a = e.target.closest?.('a[href^="/"]');
