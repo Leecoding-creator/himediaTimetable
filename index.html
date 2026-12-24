@@ -49,6 +49,9 @@ header p{color:var(--sub);font-size:14px}
 /* 쉬는 시간과 식사 시간은 색을 바꿔 수업 중과 구분한다 */
 .box.live.rest{background:var(--gen);border-color:var(--gen);color:var(--on)}
 .box.live.rest strong{color:var(--on)}
+/* 수업 50분(쉬는 중이면 쉬는 시간)에서 지나간 만큼 왼쪽부터 연해진다 */
+#open{position:relative;overflow:hidden}
+#open.live::after{content:'';position:absolute;inset:-3px auto -3px -3px;width:calc((100% + 6px)*var(--pn,0));background:var(--bg);opacity:.36;pointer-events:none}
 #nowSub{font-size:17px;color:var(--ink)}
 .prog{margin-top:20px}
 .track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
@@ -212,7 +215,7 @@ function render() {
   const st = Schedule.now(), { t, today, next } = st;
   const nextText = next ? `다음 수업은 ${label(next.date)} ${hm(next.s)} 시작` : '';
   // 첫 화면 위: 오늘 수업 상태
-  $('open').classList.toggle('live', st.live); $('open').classList.toggle('rest', st.rest);
+  $('open').classList.toggle('live', st.live); $('open').classList.toggle('rest', st.rest); $('open').style.setProperty('--pn', st.part.toFixed(3));
   $('tLabel').textContent = st.label; $('tBig').textContent = st.big;
   $('tSub').innerHTML = st.live ? st.rows.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('') : st.range;
   // 첫 화면 아래: 다음 수업일 (오늘 수업이 아직 시작 전이면 오늘)
