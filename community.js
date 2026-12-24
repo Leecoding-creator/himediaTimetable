@@ -64,7 +64,7 @@ async function loadSeats() {
   drawSeats();
 }
 // 모니터 13대. 하나를 누르면 그 자리에서 커지고 나머지는 밀려난다. 다시 누르면 돌아간다
-const outLink = (key, text, className) => el('a', { href: links.get(key), target: '_blank', rel: 'noopener noreferrer', className }, icon('note'), text);
+const outLink = (key, text, className) => el('a', { href: links.get(key), target: '_blank', rel: 'noopener noreferrer', className }, el('img', { src: '/icons/notion.png', alt: '', className: 'nt' }), text);
 let peek = null, peekAt = 0, swiped = false;
 function drawSeats() {
   const box = $('seats');
