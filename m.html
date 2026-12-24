@@ -9,7 +9,10 @@
 <script>
 // 컴퓨터에서 모바일 화면을 보는 페이지. 폰 폭의 틀 안에 같은 사이트를 띄우므로 로그인도 그대로 이어진다
 const ok = p => /^\/(community|admin)?(\?[^#]*)?$/.test(p) ? p : '/';   // 이 사이트의 화면만 연다
-const to = ok(decodeURIComponent(location.hash.slice(1)) || '/');
+// 보던 화면은 주소가 아니라 이 탭에 기억해서, 주소는 항상 /m 그대로다
+const mem = v => { try { return v ? sessionStorage.setItem('m', v) : sessionStorage.getItem('m'); } catch { return null; } };
+const to = ok(decodeURIComponent(location.hash.slice(1)) || mem() || '/');
+if (location.hash) history.replaceState(null, '', location.pathname);
 if (innerWidth < 600 || top !== self) location.replace(to);   // 진짜 폰에서는 원래 화면으로
 </script>
 <style>
@@ -24,8 +27,8 @@ iframe{display:block;width:410px;height:min(864px,calc(100dvh - 32px));border:10
 <iframe id="f" title="시간표 모바일 화면" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
 <script>
 const f = document.getElementById('f');
-f.onload = () => {   // 새로고침해도 보던 화면이 나오게 주소를 기억한다
-  try { const l = f.contentWindow.location; if (l.origin === location.origin) { history.replaceState(null, '', '#' + ok(l.pathname + l.search)); document.title = f.contentDocument.title; } } catch {}
+f.onload = () => {   // 새로고침해도 보던 화면이 나오게 기억한다
+  try { const l = f.contentWindow.location; if (l.origin === location.origin) { mem(ok(l.pathname + l.search)); document.title = f.contentDocument.title; } } catch {}
 };
 f.src = to;
 </script>
