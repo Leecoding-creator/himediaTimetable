@@ -1,6 +1,9 @@
 const PAGE = 15, KIND = { share: '만든 것', ask: '참여 요청' };
 const COLS = 'id,author,kind,title,body,link,images,closes_on,created_at,updated_at,profiles!posts_author_fkey(nickname),comments(count)';
 let user = null, me = null, kind = '', posts = [], openId = null, editing = null, pics = [], seq = 0;
+const TEAMS = [[1, 2, 3], [4, 5, 6], [13, 12, 11], [10, 9, 8, 7]];   // 강의실 자리 배치: 1팀 윗줄, 2팀 윗줄, 1팀 아랫줄, 2팀 아랫줄
+const thumb = p => p.replace('.jpg', '_t.jpg');
+let seats = [];
 const urls = new Map();   // 사진 경로 → 서명된 주소
 const isUrl = s => { try { return !!new URL(s); } catch { return false; } };
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -19,14 +22,72 @@ async function start(joined) {
   if (!user) return gate('커뮤니티', '만든 것을 자랑하고, 설문이나 테스트를 부탁하며 서로 피드백하는 19회차 게시판입니다.', { join: true });
   if (me.banned) return gate('이용이 제한되었습니다', '관리자에게 문의해 주세요.', { out: true });
   $('gate').hidden = true; $('who').textContent = me.nickname;
-  const id = +new URLSearchParams(location.search).get('p');
-  show(id || null); await load(true);
+  route(); loadSeats(); await load(true);
   if (joined) $('fMsg').textContent = `반갑습니다. 닉네임은 '${me.nickname}'입니다. 맨 아래에서 바꿀 수 있습니다.`;
 }
 
+function route() {
+  const q = new URLSearchParams(location.search), s = +q.get('s');
+  if (s) showSeat(s); else show(+q.get('p') || null);
+}
+const go = (key, v) => { history.pushState({ in: true }, '', `?${key}=${v}`); route(); };
+const backButton = () => el('button', { className: 'plain', textContent: '뒤로', onclick: () => history.state?.in ? history.back() : home() });
+function home() { history.replaceState(null, '', location.pathname); route(); }
+
+// ── 자리별 갤러리 ──
+async function loadSeats() {
+  try {
+    const people = await run(sb.from('profiles').select('id,nickname,seat').not('seat', 'is', null));
+    const last = new Map();
+    if (people.length) for (const p of await run(sb.from('posts').select('author,images').in('author', people.map(p => p.id)).neq('images', '{}').order('id', { ascending: false }).limit(200))) if (!last.has(p.author)) last.set(p.author, p.images[0]);
+    await signPaths([...last.values()].map(thumb)).catch(() => {});
+    seats = people.map(p => ({ ...p, img: last.get(p.id) }));
+  } catch { return; }   // 갤러리가 안 떠도 글은 볼 수 있다
+  const tile = n => {
+    const p = seats.find(x => x.seat === n), src = p?.img && urls.get(thumb(p.img));
+    const b = el('button', { className: 'seat' + (p ? ' on' : '') + (p?.id === user.id ? ' me' : ''), onclick: () => p ? go('s', n) : sit(n) });
+    b.setAttribute('aria-label', `${n}번 자리, ${p ? p.nickname + ' 갤러리' : '비어 있음'}`);
+    if (src) b.append(el('img', { src, alt: '' }));
+    b.append(el('span', { textContent: n })); return b;
+  };
+  const cap = (t, c) => el('small', { textContent: t, style: 'grid-column:' + c });
+  $('seats').replaceChildren(cap('1팀', '1/4'), cap('2팀', '5/9'), ...TEAMS.flatMap((row, i) => row.map((n, k) => { const t = tile(n); t.style.gridArea = `${2 + (i >> 1)} / ${(i % 2 ? 5 : 1) + k}`; return t; })));
+}
+async function sit(n) {
+  const mine = seats.find(x => x.id === user.id);
+  if (!await confirmBox(mine ? `${n}번으로 자리를 옮길까요?` : `${n}번을 내 자리로 할까요? 이 칸에 내 닉네임과 사진이 보여서, 자리를 아는 사람은 누구인지 알 수 있습니다.`, mine ? '옮기기' : '내 자리로', false)) return;
+  try { if (await run(sb.rpc('set_seat', { n })) === 'taken') $('fMsg').textContent = '방금 다른 사람이 고른 자리입니다.'; else $('fMsg').textContent = `${n}번에 앉았습니다. 글에 사진을 올리면 이 칸에 보입니다.`; }
+  catch (e) { $('fMsg').textContent = e.message; }
+  loadSeats();
+}
+async function showSeat(n) {
+  const key = openId = 's' + n; $('feed').hidden = true; $('view').hidden = false; scrollTo(0, 0);
+  const msg = el('p', { className: 'msg', textContent: '불러오는 중' }); msg.setAttribute('role', 'status');
+  $('view').replaceChildren(backButton(), msg);
+  try {
+    const p = await run(sb.from('profiles').select('id,nickname,seat').eq('seat', n).maybeSingle());
+    if (openId !== key) return;
+    if (!p) { msg.textContent = '비어 있는 자리입니다.'; return; }
+    const list = await run(sb.from('posts').select('id,title,images').eq('author', p.id).neq('images', '{}').order('id', { ascending: false }).limit(60));
+    const shots = list.flatMap(x => x.images.map(i => ({ id: x.id, title: x.title, i })));
+    await signPaths(shots.map(x => thumb(x.i))).catch(() => {});
+    if (openId !== key) return;
+    msg.textContent = shots.length ? '' : '아직 올린 사진이 없습니다.';
+    const mine = p.id === user.id, tools = el('div', { className: 'tools' });
+    if (mine) tools.append(el('button', { className: 'plain', textContent: '사진 올리기', onclick: () => compose(null) }));
+    if (mine || me.is_admin) tools.append(el('button', { className: 'plain', textContent: '자리 비우기', onclick: async () => {
+      if (!await confirmBox('이 자리를 비울까요? 글과 사진은 지워지지 않습니다.', '비우기')) return;
+      try { await run(mine ? sb.rpc('set_seat', { n: null }) : sb.rpc('admin_clear_seat', { target: p.id })); home(); loadSeats(); } catch (e) { msg.textContent = e.message; }
+    } }));
+    $('view').replaceChildren(backButton(), el('div', { className: 'meta' }, el('span', { textContent: `${n <= 3 || n >= 11 ? 1 : 2}팀 ${n}번 자리` })), el('h1', { textContent: p.nickname }), msg,
+      el('div', { className: 'shots' }, ...shots.map(x => { const b = el('button', { onclick: () => go('p', x.id) }, el('img', { src: urls.get(thumb(x.i)) || '', alt: x.title, loading: 'lazy' })); return b; })), tools);
+  } catch (e) { msg.textContent = e.message; }
+}
+
 // ── 목록 ──
-async function sign(list) {
-  const need = list.flatMap(p => p.images).filter(i => !urls.has(i));
+const sign = list => signPaths(list.flatMap(p => p.images));
+async function signPaths(paths) {
+  const need = paths.filter(i => !urls.has(i));
   if (!need.length) return;
   for (const s of await run(sb.storage.from('posts').createSignedUrls(need, 86400))) if (s.signedUrl) urls.set(s.path, s.signedUrl);
 }
@@ -37,7 +98,7 @@ function meta(p) {
 }
 function draw() {
   $('list').replaceChildren(...posts.map(p => {
-    const b = el('button', { className: 'post', onclick: () => { history.pushState({ p: p.id }, '', '?p=' + p.id); show(p.id); } });
+    const b = el('button', { className: 'post', onclick: () => go('p', p.id) });
     if (p.images[0] && urls.has(p.images[0])) b.append(el('img', { src: urls.get(p.images[0]), alt: '', loading: 'lazy' }));
     const n = p.comments[0]?.count || 0, m = meta(p);
     if (n) m.append(el('span', { textContent: `댓글 ${n}` }));
@@ -65,7 +126,7 @@ async function load(reset) {
 async function show(id) {
   openId = id; $('feed').hidden = !!id; $('view').hidden = !id; scrollTo(0, 0);
   if (!id) return;
-  const back = el('button', { className: 'plain', textContent: '목록으로', onclick: () => history.state?.p ? history.back() : (history.replaceState(null, '', location.pathname), show(null)) });
+  const back = backButton();
   const msg = el('p', { className: 'msg', textContent: '불러오는 중' }); msg.setAttribute('role', 'status');
   $('view').replaceChildren(back, msg);
   try {
@@ -107,12 +168,12 @@ async function show(id) {
     $('view').replaceChildren(...kids);
   } catch (e) { msg.textContent = e.message; }
 }
-const dropFiles = list => list.length ? sb.storage.from('posts').remove(list).catch(() => {}) : null;
+const dropFiles = list => list.length ? sb.storage.from('posts').remove(list.flatMap(p => [p, thumb(p)])).catch(() => {}) : null;
 async function removePost(p, msg) {
   if (!await confirmBox('글과 댓글, 사진을 모두 삭제할까요?', '삭제')) return;
   try {
     await run(sb.from('posts').delete().eq('id', p.id)); await dropFiles(p.images);
-    history.replaceState(null, '', location.pathname); show(null); load(true);
+    home(); load(true); loadSeats();
   } catch (e) { msg.textContent = e.message; }
 }
 
@@ -136,11 +197,11 @@ function compose(p) {
   syncKind(); thumbs(); $('pdlg').showModal();
 }
 // 긴 변 1600px JPEG로 다시 그린다. 용량이 줄고 사진 속 위치 정보(EXIF)도 사라진다
-async function shrink(file) {
+async function shrink(file, max = 1600) {
   const src = URL.createObjectURL(file);
   try {
     const img = new Image(); img.src = src; await img.decode();
-    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const c = el('canvas', { width: Math.max(1, Math.round(img.naturalWidth * k)), height: Math.max(1, Math.round(img.naturalHeight * k)) }), x = c.getContext('2d');
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
     for (const q of [.85, .7, .5]) { const b = await new Promise(f => c.toBlob(f, 'image/jpeg', q)); if (b && b.size <= 2e6) return b; }
@@ -151,7 +212,7 @@ async function addPics(files) {
   if (!files.length) return;
   $('pMsg').textContent = files.length > 4 - pics.length ? '사진은 4장까지 올릴 수 있습니다.' : '';
   for (const f of files.slice(0, 4 - pics.length)) {
-    try { const blob = await shrink(f); pics.push({ blob, src: URL.createObjectURL(blob) }); }
+    try { const blob = await shrink(f), small = await shrink(blob, 360); pics.push({ blob, small, src: URL.createObjectURL(blob) }); }
     catch { $('pMsg').textContent = '열 수 없는 사진이 있습니다. JPG나 PNG로 올려 주세요.'; }
   }
   thumbs();
@@ -187,7 +248,7 @@ $('pform').onsubmit = async e => {
     const images = [];
     for (const p of pics) {
       let path = p.path;
-      if (!path) { path = `${user.id}/${crypto.randomUUID()}.jpg`; await run(sb.storage.from('posts').upload(path, p.blob, { contentType: 'image/jpeg' })); added.push(path); }
+      if (!path) { path = `${user.id}/${crypto.randomUUID()}.jpg`; await run(sb.storage.from('posts').upload(path, p.blob, { contentType: 'image/jpeg' })); added.push(path); await run(sb.storage.from('posts').upload(thumb(path), p.small, { contentType: 'image/jpeg' })); }
       images.push(path);
     }
     const row = { kind: k, title: $('title').value.trim(), body: $('body').value.trim(), link: link || null, images, closes_on: k === 'ask' && $('closes').value || null };
@@ -196,7 +257,7 @@ $('pform').onsubmit = async e => {
       dropFiles(editing.images.filter(i => !images.includes(i)));
     } else await run(sb.from('posts').insert(row));
     const id = editing?.id; editing = null; $('pform').reset(); pics = []; $('pMsg').textContent = ''; $('pdlg').close();
-    if (id) show(id); load(true);
+    if (id) show(id); else if ($('feed').hidden) route(); load(true); loadSeats();
   } catch (err) { dropFiles(added); $('pMsg').textContent = err.message; }
   $('pGo').disabled = false;
 };
@@ -214,7 +275,7 @@ $('nickc').onclick = () => {
       const r = await run(sb.rpc('set_nickname', { nick }));
       if (r.error) msg.textContent = { length: '닉네임은 2~12자로 적어 주세요.', reserved: '쓸 수 없는 닉네임입니다.', taken: '이미 쓰고 있는 닉네임입니다.', rate: '너무 자주 바꿨습니다. 1시간 뒤에 다시 해 주세요.' }[r.error] || OFFLINE;
       else {
-        inp.value = me.nickname = $('who').textContent = r.nick; load(true);
+        inp.value = me.nickname = $('who').textContent = r.nick; load(true); loadSeats();
         if (nick === null) msg.textContent = `'${r.nick}'(으)로 바꿨습니다.`; else d.close();
       }
     } catch (e) { msg.textContent = e.message; }
@@ -239,6 +300,6 @@ $('tabs').onclick = e => {
 $('more').onclick = () => load(false);
 $('write').onclick = () => compose(null);
 $('pX').onclick = () => $('pdlg').close();
-addEventListener('popstate', () => { if (me && !me.banned) show(+new URLSearchParams(location.search).get('p') || null); });
+addEventListener('popstate', () => { if (me && !me.banned) route(); });
 if (sb) enterForm($('join'), start);
 start();

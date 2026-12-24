@@ -60,9 +60,9 @@ const when = t => {
   if (m < 1) return '방금'; if (m < 60) return `${m | 0}분 전`; if (m < 1440) return `${m / 60 | 0}시간 전`;
   return new Date(t).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' });
 };
-function confirmBox(text, yes) {
+function confirmBox(text, yes, danger = true) {
   return new Promise(res => {
-    const d = el('dialog'), no = el('button', { className: 'b line', textContent: '취소' }), ok = el('button', { className: 'b red', textContent: yes });
+    const d = el('dialog'), no = el('button', { className: 'b line', textContent: '취소' }), ok = el('button', { className: danger ? 'b red' : 'b', textContent: yes });
     let v = false;
     no.onclick = () => d.close(); ok.onclick = () => { v = true; d.close(); };
     d.onclose = () => { d.remove(); res(v); };
