@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>시간표 모바일 버전</title>
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<script>
+// 컴퓨터에서 모바일 화면을 보는 페이지. 폰 폭의 틀 안에 같은 사이트를 띄우므로 로그인도 그대로 이어진다
+const ok = p => /^\/(community|admin)?(\?[^#]*)?$/.test(p) ? p : '/';   // 이 사이트의 화면만 연다
+const to = ok(decodeURIComponent(location.hash.slice(1)) || '/');
+if (innerWidth < 600 || top !== self) location.replace(to);   // 진짜 폰에서는 원래 화면으로
+</script>
+<style>
+:root{--bg:#dfe5e6;--edge:#1b2527;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#070b0c;--edge:#3a484b}}
+*{box-sizing:border-box;margin:0}
+body{min-height:100dvh;display:grid;place-items:center;background:var(--bg)}
+iframe{display:block;width:410px;height:min(864px,calc(100dvh - 32px));border:10px solid var(--edge);border-radius:44px;background:#f3f5f6}
+</style>
+</head>
+<body>
+<iframe id="f" title="시간표 모바일 화면" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+<script>
+const f = document.getElementById('f');
+f.onload = () => {   // 새로고침해도 보던 화면이 나오게 주소를 기억한다
+  try { const l = f.contentWindow.location; if (l.origin === location.origin) { history.replaceState(null, '', '#' + ok(l.pathname + l.search)); document.title = f.contentDocument.title; } } catch {}
+};
+f.src = to;
+</script>
+</body>
+</html>
