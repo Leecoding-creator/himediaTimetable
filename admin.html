@@ -39,12 +39,22 @@ main{padding-bottom:calc(120px + var(--sb))}
 .lg .who{min-width:0}.lg small{grid-column:3;color:var(--sub);font-size:13px;overflow-wrap:anywhere}
 .tag.in{background:var(--share)}.tag.post{background:var(--ask)}.tag.seat{background:#cfdcf2}.tag.adm{background:#f0d3d0}.tag.etc{background:var(--line)}.tag.bad{background:var(--red);color:var(--on-red)}
 @media(prefers-color-scheme:dark){.tag.seat{background:#33456b}.tag.adm{background:#6b3a36}}
-/* 데스크톱: 왼쪽에 의견, 오른쪽에 회원과 기록 */
+/* 메뉴 세 개(의견, 기록, 회원) 중 고른 것만 크게 보여 준다. 폰은 위쪽 탭, 데스크톱은 왼쪽 메뉴 */
+#side{display:flex;align-items:center;gap:6px;margin:8px 0 12px}
+#side>button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:15px;white-space:nowrap}
+#side>button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#side>[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+#side small{font-size:13px;opacity:.75;font-weight:400}
+#side .mine{margin-left:auto;display:flex;gap:4px}
+@media(max-width:480px){#side>button{padding:0 11px;gap:6px}#side>button svg{display:none}#side .mine .ico{min-width:44px;font-size:11px}}
 @media(min-width:1000px){
-  main{max-width:1240px;padding-inline:32px}
-  #panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
-  #panel h2:first-child{margin-top:8px!important}
-  #act div{max-width:1176px;grid-template-columns:220px 220px}
+  main{max-width:1100px;padding-inline:32px}
+  #panel{display:grid;grid-template-columns:200px minmax(0,1fr);gap:48px;align-items:start}
+  #side{flex-direction:column;align-items:stretch;position:sticky;top:20px;margin:8px 0 0}
+  #side>button{min-height:50px;font-size:16px}#side small{margin-left:auto}
+  #side .mine{margin:24px 0 0;justify-content:flex-start;gap:12px}
+  #tabs{max-width:760px}
+  #act div{max-width:1036px;grid-template-columns:220px 220px;justify-content:end}
 }
 </style>
 </head>
@@ -54,18 +64,28 @@ main{padding-bottom:calc(120px + var(--sb))}
   <div id="login" style="max-width:360px;margin-top:16px" hidden></div>
   <p id="msg" class="msg" role="status">불러오는 중</p>
   <section id="panel" hidden>
-    <div>
-    <div class="top"><label class="all"><input type="checkbox" id="all">전체 선택</label><span style="display:flex;gap:16px"><button class="ico" id="pwc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.500" r="4"/><path d="M11 12.500l8-8M16 7.500l3 3"/></svg>비밀번호</button><button class="ico" id="out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.500H5.500v15H14M10 12h10M16.500 8.500 20 12l-3.500 3.500"/></svg>로그아웃</button></span></div>
-    <div id="list"></div>
-    </div>
-    <div>
-    <h2 style="margin:32px 0 8px">회원</h2>
-    <div id="mem"></div>
-    <div class="top" style="margin-top:32px"><h2>기록</h2><button class="ico" id="lclr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 6.500h15M9.500 6.500v-2.500h5v2.500M6.500 6.500l1 14h9l1-14M10.200 10.500v6M13.800 10.500v6"/></svg>모두 지우기</button></div>
-    <p class="note">30일이 지나면 자동으로 지워집니다.</p>
-    <div class="cats" id="cats"></div>
-    <div id="log"></div>
-    <button class="b line" id="lmore" style="width:100%;margin-top:12px" hidden>더 보기</button>
+    <nav id="side" aria-label="관리 메뉴">
+      <button data-t="fb" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v11h-8.500L7 20v-3.500H4z"/><path d="M8 9.500h8M8 12.700h5"/></svg>의견<small id="nFb"></small></button>
+      <button data-t="log" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h8.500L19 8v12.500H6z"/><path d="M14 3.500V8.500h5M9 12.500h7M9 16.500h5"/></svg>기록</button>
+      <button data-t="mem" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.300"/><path d="M2.800 19.500c.5-3.600 3-5.300 6.200-5.300s5.700 1.700 6.200 5.300M15.500 5.500a3.200 3.200 0 0 1 0 6M17.500 14.500c2.200.6 3.500 2.300 3.800 5"/></svg>회원<small id="nMem"></small></button>
+      <span class="mine"><button class="ico" id="pwc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.500" r="4"/><path d="M11 12.500l8-8M16 7.500l3 3"/></svg>비밀번호</button><button class="ico" id="out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.500H5.500v15H14M10 12h10M16.500 8.500 20 12l-3.500 3.500"/></svg>로그아웃</button></span>
+    </nav>
+    <div id="tabs">
+      <div data-tab="fb">
+        <div class="top"><h2>의견</h2><label class="all"><input type="checkbox" id="all">전체 선택</label></div>
+        <div id="list"></div>
+      </div>
+      <div data-tab="log" hidden>
+        <div class="top"><h2>기록</h2><button class="ico" id="lclr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 6.500h15M9.500 6.500v-2.500h5v2.500M6.500 6.500l1 14h9l1-14M10.200 10.500v6M13.800 10.500v6"/></svg>모두 지우기</button></div>
+        <p class="note">30일이 지나면 자동으로 지워집니다.</p>
+        <div class="cats" id="cats"></div>
+        <div id="log"></div>
+        <button class="b line" id="lmore" style="width:100%;margin-top:12px" hidden>더 보기</button>
+      </div>
+      <div data-tab="mem" hidden>
+        <div class="top"><h2>회원</h2></div>
+        <div id="mem"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -78,7 +98,16 @@ const TYPES = ['디자인', '앱 개선', '버그'];
 let items = [], drafts = new Map(), picked = new Set();
 const stamp = t => new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' });
 const view = l => l.map(c => ({ id: c.id, at: stamp(c.created_at), type: c.type, name: c.name, text: c.body, edited: c.edited }));
-function screen(on) { $('login').hidden = on; $('panel').hidden = $('act').hidden = !on; }
+let tab = 'fb';
+try { tab = ['fb', 'log', 'mem'].find(t => t === sessionStorage.getItem('adminTab')) || 'fb'; } catch { /* 기억하지 못해도 된다 */ }
+function showTab(t) {
+  tab = t; try { sessionStorage.setItem('adminTab', t); } catch { /* 위와 같다 */ }
+  for (const b of document.querySelectorAll('#side [data-t]')) b.setAttribute('aria-pressed', b.dataset.t === t);
+  for (const d of document.querySelectorAll('#tabs [data-tab]')) d.hidden = d.dataset.tab !== t;
+  $('act').hidden = $('panel').hidden || t !== 'fb';   // 삭제·저장 단추는 의견에서만 쓴다
+}
+$('side').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { showTab(b.dataset.t); scrollTo(0, 0); } };
+function screen(on) { $('login').hidden = on; $('panel').hidden = !on; showTab(tab); }
 const fail = e => { $('msg').textContent = e.message; };
 const edited = () => items.filter(c => { const d = drafts.get(c.id); return d && (d.text.trim() !== c.text || d.type !== c.type); });
 
@@ -112,7 +141,7 @@ function draw() {
 const act = async (f, ok) => { try { await f(); if (ok) $('msg').textContent = ok; } catch (e) { fail(e); } if (ok || $('msg').textContent) scrollTo(0, 0); };
 async function members() {
   const [people, at] = await Promise.all([run(sb.rpc('admin_people')), run(sb.rpc('admin_seats'))]);
-  const seatOf = new Map(at.map(x => [x.id, x.seat]));
+  const seatOf = new Map(at.map(x => [x.id, x.seat])); $('nMem').textContent = people.length;
   $('mem').replaceChildren(...people.map(m => {
     const row = el('div', { className: 'mem' }, el('span', { className: 'who' }, el('b', { textContent: m.name + (m.is_admin ? ' (관리자)' : m.banned ? ' (차단됨)' : '') }), el('small', { textContent: `닉네임 ${m.nickname}, 마지막 로그인 ` + (m.last_in ? stamp(m.last_in) : '없음') })));
     const now = seatOf.get(m.id), sel = el('select', { onchange: async () => {
@@ -183,7 +212,7 @@ async function load() {
       $('login').hidden = true; $('msg').textContent = me ? '관리자 계정이 아닙니다.' : '없는 계정입니다.';
       $('msg').append(' ', el('button', { className: 'plain', textContent: '다른 이름으로 들어가기', onclick: () => signOut('/admin') })); return;
     }
-    items = view(await run(sb.rpc('admin_feedback'))); screen(true); $('msg').textContent = `의견 ${items.length}개`; draw(); await members(); await logs(true);
+    items = view(await run(sb.rpc('admin_feedback'))); screen(true); $('msg').textContent = ''; $('nFb').textContent = items.length; draw(); await members(); await logs(true);
   } catch (e) { fail(e); }
 }
 const signOut = async to => { await sb.auth.signOut({ scope: 'local' }); location.href = to; };
