@@ -97,6 +97,8 @@ function drawSeats() {
       b.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x0; if (peek === n && Math.abs(dx) > 40) { swiped = true; turn(dx < 0 ? 1 : -1); setTimeout(() => { swiped = false; }, 400); } });
       b.dataset.n = n; box.append(b);
     }
+    // PC에서만: 화면 캡처해서 붙여넣는 방법 안내
+    if (matchMedia('(hover:hover) and (pointer:fine)').matches) box.append(el('p', { className: 'note tip', innerHTML: '<kbd>윈도우</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>로 화면을 캡처한 뒤, 내 모니터를 누르고 <kbd>Ctrl</kbd> + <kbd>V</kbd>로 붙여넣으세요.' }));
     box.append(el('div', { className: 'bar' }));
     let lastW = 0;   // 폭이 바뀔 때만 다시 배치한다. 높이는 모니터가 움직이는 동안 계속 변하므로 무시
     new ResizeObserver(() => { if (box.clientWidth === lastW) return; lastW = box.clientWidth; box.classList.add('still'); place(); box.offsetWidth; box.classList.remove('still'); }).observe(box);
@@ -136,6 +138,8 @@ function place() {
     if (row.length > (hit ? 1 : 0)) { for (const [n, left] of row) if (n !== peek) put(n, left, y, S, H); y += H + 6; }
     if (hit && r === 1) open();
   }
+  const tip = box.querySelector('.tip');
+  if (tip) { tip.style.top = y + 4 + 'px'; y += tip.offsetHeight + 10; }
   box.style.height = y + 'px';
 }
 function bar() {

@@ -40,6 +40,8 @@ a.cap{color:var(--accent)!important;font-weight:700;text-decoration:none;gap:6px
 .off{transition:opacity .16s;animation:fadein .4s .12s both}.closing .off{animation:none;opacity:0;position:absolute}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 .off{padding:16px;font-size:15px;font-weight:400;text-align:center}
+#seats .tip{position:absolute;left:0;right:0;text-align:center;transition:top .42s cubic-bezier(.3,1.25,.5,1)}
+.tip kbd{font:inherit;font-size:12px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--card);color:var(--ink);white-space:nowrap}
 #seats .bar{opacity:0;transition:opacity .16s ease}#seats .bar.show{opacity:1;transition:opacity .28s ease .16s,top .42s cubic-bezier(.3,1.25,.5,1)}
 #seats .bar{position:absolute;left:0;right:0;height:52px;display:flex;align-items:center;gap:2px;font-size:15px;color:var(--sub);white-space:nowrap}
 .full{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;padding:0;background:#000}
