@@ -88,7 +88,7 @@ function draw() {
 }
 const act = async (f, ok) => { try { await f(); if (ok) $('msg').textContent = ok; } catch (e) { fail(e); } if (ok || $('msg').textContent) scrollTo(0, 0); };
 async function members() {
-  const [people, at] = await Promise.all([run(sb.rpc('admin_people')), run(sb.from('profiles').select('id,seat').not('seat', 'is', null))]);
+  const [people, at] = await Promise.all([run(sb.rpc('admin_people')), run(sb.rpc('admin_seats'))]);
   const seatOf = new Map(at.map(x => [x.id, x.seat]));
   $('mem').replaceChildren(...people.map(m => {
     const row = el('div', { className: 'mem' }, el('span', { className: 'who' }, el('b', { textContent: m.name + (m.is_admin ? ' (관리자)' : m.banned ? ' (차단됨)' : '') }), el('small', { textContent: `닉네임 ${m.nickname}, 마지막 로그인 ` + (m.last_in ? stamp(m.last_in) : '없음') })));

@@ -13,21 +13,31 @@
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/gowun-dodum@5.3.1/400.css">
 <link rel="stylesheet" href="/app.css">
 <style>
-#seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 10px repeat(4,minmax(0,1fr));gap:6px;margin:4px auto 16px;max-width:480px}
-#seats small{text-align:center;font-size:12px;color:var(--sub);line-height:1.2}
-.seat{position:relative;aspect-ratio:1;min-height:0;padding:0;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--sub);font-size:14px;overflow:hidden;display:grid;place-items:center}
-.seat.on{border:0;background:var(--share);color:var(--tag);font-weight:700}
-.seat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.seat img+span{position:absolute;left:0;bottom:0;background:rgb(0 0 0/.6);color:#fff;font-size:11px;line-height:1;padding:3px 5px;border-radius:0 6px 0 0}
-.seat.me{box-shadow:0 0 0 2.5px var(--accent)}
+#seats{position:relative;max-width:520px;margin:4px auto 14px;transition:height .42s cubic-bezier(.3,1.25,.5,1)}
+#seats .cap{position:absolute;top:0;transform:translateX(-50%);font-size:12px;line-height:1.2;color:var(--sub)}
+.pc{position:absolute;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;transition:left .42s cubic-bezier(.3,1.25,.5,1),top .42s cubic-bezier(.3,1.25,.5,1),width .42s cubic-bezier(.3,1.25,.5,1),height .42s cubic-bezier(.3,1.25,.5,1)}
+.still,.still *{transition:none!important}
+.scr{position:relative;flex:1;width:100%;min-height:0;border:2.5px solid var(--line);border-radius:7px;background:var(--card);overflow:hidden;display:grid;place-items:center;color:var(--sub);font-size:13px}
+.std{flex:none;width:34%;max-width:70px;height:6px;background:var(--line);clip-path:polygon(28% 0,72% 0,76% 60%,100% 60%,100% 100%,0 100%,0 60%,24% 60%)}
+.pc.on .scr{border-color:var(--ink)}.pc.on .std{background:var(--ink)}
+.pc.me .scr{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);color:var(--ink);font-weight:700}.pc.me .std{background:var(--accent)}
+.pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pc.on .no{position:absolute;left:0;bottom:0;background:rgb(0 0 0/.62);color:#fff;font-size:11px;font-weight:600;line-height:1;padding:3px 5px;border-radius:0 6px 0 0}
+.pc.big{z-index:2}
+.pc.big .scr{border-width:7px;border-radius:14px;background:#0d1213;color:#dfe7e6}
+.pc.big .std{height:12px;max-width:110px}
+.pc.big img{object-fit:contain}
+.pc.big .no{position:absolute;left:0;bottom:0;background:rgb(0 0 0/.62);color:#fff;font-size:14px;line-height:1;padding:6px 10px;border-radius:0 8px 0 0}
+.off{padding:16px;font-size:15px;font-weight:400;text-align:center}
+#seats .bar{position:absolute;left:0;right:0;height:46px;display:flex;align-items:center;gap:14px;font-size:15px;color:var(--sub)}
+.full{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;padding:0;background:#000}
+.full img{width:100%;height:100%;object-fit:contain;display:block}
+@media(prefers-reduced-motion:reduce){#seats,.pc{transition:none}}
 .menu{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:12px}
 .menu>*{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;padding:0 16px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:16px;text-align:left;text-decoration:none}
 .menu>:first-child{border-top:0}
 .menu>:focus-visible{outline-offset:-3px}
 .menu .del{color:var(--red)}
-.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0}
-.shots button{padding:0;border:0;background:var(--line);aspect-ratio:1;border-radius:10px;overflow:hidden}
-.view .shots img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:0;min-height:0}
 .tabs{display:flex;gap:8px;margin:8px 0 14px}
 .tabs button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:15px}
 .tabs [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
@@ -67,7 +77,7 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
 <main>
   <section id="gate" class="gate"><h1 id="gT">커뮤니티</h1><p id="gP">불러오는 중</p>
     <div id="join" hidden></div>
-    <p class="note" id="gN" hidden>본인 이름으로 들어오면(성은 빼도 됩니다) 지정석에 자동으로 연결됩니다. 처음이면 바로 가입되고, 다음부터는 로그인됩니다. 이름은 관리자만 볼 수 있고 다른 사람에게는 닉네임이 보이지만, 자리로 누구인지 알 수 있습니다. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요. 로그인과 글쓰기 기록은 관리자가 볼 수 있고 30일 뒤 지워집니다.</p>
+    <p class="note" id="gN" hidden>본인 이름으로 들어오면(성은 빼도 됩니다) 지정석에 자동으로 연결됩니다. 처음이면 바로 가입되고, 다음부터는 로그인됩니다. 글과 댓글에는 닉네임만 나오고, 누구인지와 몇 번 자리인지는 관리자만 압니다. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요. 로그인과 글쓰기 기록은 관리자가 볼 수 있고 30일 뒤 지워집니다.</p>
     <button class="plain" id="gOut" hidden>다른 이름으로 들어가기</button>
     <a class="ico" href="/" aria-label="시간표로 가기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14.2h3M8 17h6"/></svg>시간표</a>
   </section>
@@ -90,7 +100,7 @@ fieldset input:focus-visible+span,#pick:focus-within{outline:3px solid var(--acc
     <h1 id="who"></h1>
     <p class="msg" id="mMsg" role="status"></p>
     <div class="menu">
-      <button id="mShots">내 갤러리</button>
+      <button id="mShots">내 자리 사진</button>
       <button id="nickc">닉네임 변경</button>
       <button id="pwc">비밀번호 변경</button>
       <a id="mAdmin" href="/admin" hidden>관리자 페이지</a>
