@@ -9,7 +9,7 @@
 .pop.pill{display:inline-flex!important;position:fixed;top:20px;right:24px;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 .pop.pill svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}}`);
   const CSS = `*{box-sizing:border-box;margin:0}html,body{height:100%}
-body{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f3f5f6;color:#1b2527;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 4vw;padding:0 6vw;overflow:hidden;font-size:clamp(11px,4.1vw,22px);line-height:1.45;white-space:nowrap}
+body{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f3f5f6;color:#1b2527;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 4vw;padding:0 6vw;overflow:hidden;font-size:clamp(8px,min(4.1vw,17vh),30px);line-height:1.45;white-space:nowrap}
 body.live{background:#294b46;color:#fff}
 strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
 .r{justify-self:end;display:grid;grid-template-columns:auto auto;gap:0 .6em}.r b{text-align:right}`;
@@ -30,7 +30,7 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
   btn.onclick = async () => {
     const open = documentPictureInPicture.window;
     if (open) return open.close();
-    let w; try { w = await documentPictureInPicture.requestWindow({ width: 340, height: 110 }); } catch (e) { console.error(e); return; }
+    let w; try { w = await documentPictureInPicture.requestWindow({ width: 340, height: 160 }); } catch (e) { console.error(e); return; }
     const d = w.document;
     for (const l of document.querySelectorAll('link[rel=stylesheet][href*=gowun]')) { const c = d.createElement('link'); c.rel = 'stylesheet'; c.crossOrigin = ''; c.href = l.href; d.head.append(c); }
     add(d, CSS); d.title = '지금 수업'; d.documentElement.lang = 'ko';
