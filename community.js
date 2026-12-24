@@ -3,7 +3,7 @@ const COLS = 'id,author,kind,title,body,link,images,closes_on,created_at,updated
 let user = null, me = null, kind = '', posts = [], openId = null, editing = null, pics = [], seq = 0;
 const TEAMS = [[1, 2, 3], [4, 5, 6], [13, 12, 11], [10, 9, 8, 7]];   // 강의실 자리 배치: 1팀 윗줄, 2팀 윗줄, 1팀 아랫줄, 2팀 아랫줄
 const thumb = p => p.replace('.jpg', '_t.jpg');
-let mySeat = null, seatPics = new Map(), seatsReady = null;   // 자리는 닉네임과 연결하지 않는다
+let mySeat = null, seatPics = new Map(), seatsReady = null, links = new Map();   // 자리는 닉네임과 연결하지 않는다
 const urls = new Map();   // 사진 경로 → 서명된 주소
 const isUrl = s => { try { return !!new URL(s); } catch { return false; } };
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -49,6 +49,7 @@ function home() { history.replaceState(null, '', location.pathname); route(); }
 
 // ── 자리별 갤러리 ──
 async function loadSeats() {
+  if (!links.size) try { links = new Map((await run(sb.from('class_links').select('kind,no,url'))).filter(l => /^https:\/\//.test(l.url)).map(l => [l.kind + l.no, l.url])); } catch { /* 링크 없이도 쓸 수 있다 */ }
   try {
     mySeat = await run(sb.rpc('my_seat'));
     const m = new Map();
@@ -59,11 +60,12 @@ async function loadSeats() {
   drawSeats();
 }
 // 모니터 13대. 하나를 누르면 그 자리에서 커지고 나머지는 밀려난다. 다시 누르면 돌아간다
+const outLink = (key, text, className) => el('a', { href: links.get(key), target: '_blank', rel: 'noopener noreferrer', textContent: text, className });
 let peek = null, peekAt = 0, swiped = false;
 function drawSeats() {
   const box = $('seats');
   if (!box.childElementCount) {
-    for (const t of [1, 2]) box.append(el('small', { textContent: t + '팀', className: 'cap' }));
+    for (const t of [1, 2]) box.append(links.has('team' + t) ? outLink('team' + t, `${t}팀 노션`, 'cap') : el('small', { textContent: t + '팀', className: 'cap' }));
     for (const n of TEAMS.flat()) {
       const b = el('button', { className: 'pc', onclick: () => { if (swiped) { swiped = false; return; } setPeek(peek === n ? null : n); } }, el('span', { className: 'scr' }), el('span', { className: 'std' }));
       let x0 = 0;
@@ -92,7 +94,7 @@ function paint(n) {
 }
 function place() {
   const box = $('seats'), W = box.clientWidth; if (!W) return;
-  const g = 6, mid = 12, S = (W - g * 5 - mid) / 7, H = Math.max(40, S * .86), cap = 18, barH = 48, big = { w: W, h: W * .64 };
+  const g = 6, mid = 12, S = (W - g * 5 - mid) / 7, H = Math.max(40, S * .86), cap = 36, barH = 48, big = { w: W, h: W * .64 };
   const x = c => c * (S + g) + (c > 2 ? mid - g : 0);
   let y = cap;
   const caps = box.querySelectorAll('.cap');
@@ -114,6 +116,7 @@ function bar() {
   const btn = (t, f, o = {}) => el('button', { className: 'plain', textContent: t, onclick: f, ...o });
   if (l.length > 1) b.append(btn('이전', () => turn(-1)), el('span', { textContent: `${peekAt + 1} / ${l.length}` }), btn('다음', () => turn(1)));
   b.append(el('span', { style: 'flex:1' }));
+  if (links.has('seat' + peek)) b.append(outLink('seat' + peek, '노션', 'plain link'));
   if (mine && navigator.clipboard?.read) b.append(btn('붙여넣기', async () => {
     try { const f = await readClipboard(); f.length ? addSeatPics(f) : say('복사된 사진이 없습니다. 사진을 복사한 뒤 눌러 주세요.'); }
     catch { say('붙여넣기가 허용되지 않았습니다. 브라우저에서 클립보드 사용을 허용해 주세요.'); }
@@ -123,7 +126,7 @@ function bar() {
     try { await dropFiles([p.path]); await run(sb.rpc('del_seat_pic', { pic: p.id })); say('사진을 삭제했습니다.'); } catch (e) { say(e.message); }
     peekAt = 0; seatsReady = loadSeats();
   }, { className: 'plain del' }));
-  if (p) b.append(btn('전체 화면', () => zoom(peek, p)));
+  if (p) b.append(btn('확대', () => zoom(peek, p)));
 }
 const say = t => { $('fMsg').textContent = t; };
 function setPeek(n) {

@@ -39,10 +39,10 @@
 
 ## Supabase 설정 (처음 한 번)
 
-1. SQL Editor에서 `supabase/001`~`007` SQL을 순서대로 실행
+1. SQL Editor에서 `supabase/001`~`008` SQL을 순서대로 실행
 2. `supabase/functions/enter`를 배포 (JWT 검증 끔: 함수가 직접 확인함)
 3. Authentication → Sign In / Providers에서 Allow new users to sign up과 익명 로그인 끄기 (가입은 서버 함수만 처리)
-4. 자리 명단을 `private.roster`에 넣기 (실명이라 저장소에는 올리지 않음)
+4. 자리 명단을 `private.roster`에, 노션 링크를 `public.class_links`에 넣기 (실명과 내부 링크라 저장소에는 올리지 않음)
 5. 관리자가 쓸 이름으로 커뮤니티에 가입한 뒤 SQL 실행: `update public.profiles set is_admin = true where login_name = '이름';`
 
 비밀번호는 Supabase Auth가 해시로 저장해서 관리자도 볼 수 없고, 초기화만 할 수 있습니다.

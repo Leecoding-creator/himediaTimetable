@@ -14,7 +14,8 @@
 <link rel="stylesheet" href="/app.css">
 <style>
 #seats{position:relative;max-width:520px;margin:4px auto 14px;transition:height .42s cubic-bezier(.3,1.25,.5,1)}
-#seats .cap{position:absolute;top:0;transform:translateX(-50%);font-size:12px;line-height:1.2;color:var(--sub)}
+#seats .cap{position:absolute;top:0;height:34px;padding:0 10px;display:flex;align-items:center;transform:translateX(-50%);font-size:14px;color:var(--sub);white-space:nowrap}
+a.cap,.link{color:var(--accent)!important;font-weight:700;text-decoration:underline!important;text-underline-offset:4px;text-decoration-thickness:1px}
 .pc{position:absolute;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;transition:left .42s cubic-bezier(.3,1.25,.5,1),top .42s cubic-bezier(.3,1.25,.5,1),width .42s cubic-bezier(.3,1.25,.5,1),height .42s cubic-bezier(.3,1.25,.5,1)}
 .still,.still *{transition:none!important}
 .scr{position:relative;flex:1;width:100%;min-height:0;border:2.5px solid var(--line);border-radius:7px;background:var(--card);overflow:hidden;display:grid;place-items:center;color:var(--sub);font-size:13px}
@@ -29,9 +30,10 @@
 .pc.big img{object-fit:contain}
 .pc.big .no{position:absolute;left:0;bottom:0;background:rgb(0 0 0/.62);color:#fff;font-size:14px;line-height:1;padding:6px 10px;border-radius:0 8px 0 0}
 .off{padding:16px;font-size:15px;font-weight:400;text-align:center}
-#seats .bar{position:absolute;left:0;right:0;height:46px;display:flex;align-items:center;gap:14px;font-size:15px;color:var(--sub)}
+#seats .bar{position:absolute;left:0;right:0;height:46px;display:flex;align-items:center;gap:13px;font-size:15px;color:var(--sub);white-space:nowrap}
 .full{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;padding:0;background:#000}
 .full img{width:100%;height:100%;object-fit:contain;display:block}
+@media(max-width:360px){#seats .bar,#seats .bar .plain{gap:8px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#seats,.pc{transition:none}}
 .menu{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:12px}
 .menu>*{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;padding:0 16px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:16px;text-align:left;text-decoration:none}
