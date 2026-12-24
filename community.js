@@ -328,10 +328,10 @@ async function removePost(p, msg) {
 
 // ── 글쓰기 ──
 function thumbs() {
-  document.querySelectorAll('#thumbs>div').forEach(x => x.remove());
+  document.querySelectorAll('#thumbs>div:not(#pick)').forEach(x => x.remove());
   pics.forEach(p => $('pick').before(el('div', {}, el('img', { src: p.src, alt: '' }), el('button', { type: 'button', className: 'x', onclick: () => { pics = pics.filter(q => q !== p); thumbs(); } , title: '빼기', ariaLabel: '사진 빼기' }, icon('x')))));
   if (vid) $('pick').before(el('div', { className: 'vt' }, ...(vid.src || urls.get(vid.poster) ? [el('img', { src: vid.src || urls.get(vid.poster), alt: '' })] : []), el('button', { type: 'button', className: 'x', onclick: () => { vid = null; thumbs(); }, title: '빼기', ariaLabel: '영상 빼기' }, icon('x'))));
-  $('pick').hidden = pics.length >= 4; $('paste').hidden = pics.length >= 4 || !navigator.clipboard?.read; $('vpick').hidden = !!vid;
+  $('pick').hidden = pics.length >= 4 && !!vid; $('paste').hidden = pics.length >= 4 || !navigator.clipboard?.read || PC;   // PC에서는 Ctrl+V로 붙여넣는다
 }
 const syncKind = () => { $('closeL').hidden = new FormData($('pform')).get('kind') !== 'ask'; };
 function compose(p) {
@@ -379,14 +379,28 @@ async function firstFrame(file) {
     return await new Promise(f => c.toBlob(f, 'image/jpeg', .8));
   } catch { return null; } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(src); }
 }
-$('vfile').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+async function addVideo(f) {
+  if (vid) return $('pMsg').textContent = '영상은 1개만 올릴 수 있습니다.';
   if (!VIDEO_EXT[f.type]) return $('pMsg').textContent = '영상은 MP4, WebM, MOV 파일만 올릴 수 있습니다.';
   if (f.size > VIDEO_MAX) return $('pMsg').textContent = `영상은 30MB까지 올릴 수 있습니다. (이 파일은 ${Math.ceil(f.size / 1048576)}MB) 더 긴 영상은 유튜브에 올리고 링크를 넣어 주세요.`;
   $('pMsg').textContent = '';
   const poster = await firstFrame(f); vid = { file: f, poster, src: poster && URL.createObjectURL(poster) }; thumbs();
-};
-$('file').onchange = e => { const files = [...e.target.files]; e.target.value = ''; addPics(files); };
+}
+// 고르거나 끌어다 놓은 파일을 사진과 영상으로 나눠 붙인다
+async function addFiles(files) {
+  const v = files.filter(f => f.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(f.name)), im = files.filter(f => !v.includes(f));
+  await addPics(im); if (v[0]) await addVideo(v[0]);
+}
+const PC = matchMedia('(hover:hover) and (pointer:fine)').matches;
+$('pHow').textContent = PC ? '눌러서 고르기 · 끌어다 놓기 · Ctrl+V' : '눌러서 고르기';
+let dragN = 0;
+for (const ev of ['dragenter', 'dragover', 'dragleave', 'drop']) $('pdlg').addEventListener(ev, e => {
+  if (![...(e.dataTransfer?.types || [])].includes('Files')) return;
+  e.preventDefault(); dragN = ev === 'dragenter' ? dragN + 1 : ev === 'dragleave' ? dragN - 1 : ev === 'drop' ? 0 : dragN;
+  $('pick').classList.toggle('over', dragN > 0);
+  if (ev === 'drop') addFiles([...e.dataTransfer.files]);
+});
+$('file').onchange = e => { const files = [...e.target.files]; e.target.value = ''; addFiles(files); };
 // 스크린샷 붙여넣기: Ctrl+V, 또는 폰에서는 붙여넣기 버튼
 addEventListener('paste', e => {
   const seat = !$('feed').hidden && mySeat !== null && peek === mySeat && !document.querySelector('dialog[open]');
@@ -402,7 +416,6 @@ $('paste').onclick = async () => {
     if (files.length) await addPics(files); else $('pMsg').textContent = '복사된 사진이 없습니다. 스크린샷을 복사한 뒤 눌러 주세요.';
   } catch { $('pMsg').textContent = '붙여넣기가 허용되지 않았습니다. 사진 추가로 올려 주세요.'; }
 };
-$('pHint').hidden = !matchMedia('(hover:hover) and (pointer:fine)').matches;   // 키보드가 있는 PC에서만 안내
 $('pform').onchange = syncKind;
 $('pform').onsubmit = async e => {
   e.preventDefault();
