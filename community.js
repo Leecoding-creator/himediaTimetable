@@ -255,6 +255,7 @@ async function showMine() {
 }
 async function load(reset) {
   const my = ++seq, from = reset ? null : posts.at(-1)?.id;
+  if (reset) { waiting = null; $('fresh').hidden = true; }
   $('more').hidden = true; if (reset && !posts.length) $('fMsg').textContent = '불러오는 중';
   try {
     let q = sb.from('posts').select(COLS).order('id', { ascending: false }).limit(PAGE);
@@ -267,6 +268,32 @@ async function load(reset) {
     $('fMsg').textContent = posts.length ? '' : '아직 글이 없습니다. 첫 글을 올려 보세요.';
   } catch (e) { if (my === seq) $('fMsg').textContent = e.message; }
 }
+
+// ── 자동 새로고침: 1분마다, 그리고 다른 창에 있다가 돌아왔을 때 ──
+let polling = false, waiting = null;
+const sig = l => JSON.stringify(l.map(p => [p.id, p.updated_at, p.comments[0]?.count || 0, p.profiles.nickname, p.author_name]));
+function apply(next) { posts = next; waiting = null; $('fresh').hidden = true; draw(); $('fMsg').textContent = posts.length ? '' : '아직 글이 없습니다. 첫 글을 올려 보세요.'; }
+async function refresh() {
+  if (polling || !me || me.banned || $('feed').hidden || document.hidden || document.querySelector('dialog[open]')) return;
+  polling = true; const my = seq;
+  try {
+    if (peek === null) loadSeats();   // 모니터를 보고 있을 때는 건드리지 않는다
+    let q = sb.from('posts').select(COLS).order('id', { ascending: false }).limit(PAGE);
+    if (kind) q = q.eq('kind', kind);
+    const got = await run(q); await sign(got).catch(() => {});
+    if (my !== seq || $('feed').hidden) return;   // 그사이 직접 불러왔으면 버린다
+    const low = got.at(-1)?.id ?? Infinity, base = waiting || posts;
+    if (sig(got) === sig(base.filter(p => p.id >= low))) return;
+    const next = [...got, ...base.filter(p => p.id < low)];
+    if (next.length === got.length) $('more').hidden = got.length < PAGE;   // 아직 첫 쪽만 본 경우
+    const isNew = got[0] && (!posts[0] || got[0].id > posts[0].id);
+    // 아래쪽을 읽는 중에 새 글이 오면 화면이 밀리지 않게 알려만 준다
+    if (isNew && scrollY > 400) { waiting = next; $('fresh').hidden = false; } else apply(next);
+  } catch { /* 다음 차례에 다시 한다 */ } finally { polling = false; }
+}
+setInterval(refresh, 60000);
+document.addEventListener('visibilitychange', refresh); addEventListener('focus', refresh);
+$('fresh').onclick = () => { if (waiting) apply(waiting); scrollTo({ top: 0, behavior: 'smooth' }); };
 
 // ── 글 보기 ──
 async function show(id) {

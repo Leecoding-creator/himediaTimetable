@@ -86,6 +86,7 @@ a.cap{color:var(--accent)!important;font-weight:700;text-decoration:none;gap:6px
 #write{position:fixed;right:max(16px,calc(50vw - 304px));bottom:calc(16px + var(--sb));border-radius:50%;width:60px;height:60px;padding:0}
 #write svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #more{width:100%}
+#fresh{position:fixed;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);z-index:3;min-height:40px;border-radius:20px;padding:0 18px;font-size:14px;box-shadow:0 6px 20px rgb(0 0 0/.25)}
 .view h1{margin:10px 0 6px}.view .body{white-space:pre-wrap;margin:14px 0}
 .view>video,.view>.yt{width:100%;border-radius:16px;display:block;margin-bottom:10px;background:#0d1213;border:0}.view>.yt{aspect-ratio:16/9}.view>video{max-height:70dvh}
 .view>img{width:100%;border-radius:16px;display:block;margin-bottom:10px;background:var(--line);min-height:120px}
@@ -149,6 +150,7 @@ fieldset input:focus-visible+span{outline:3px solid var(--accent);outline-offset
     <div id="list"></div>
     <button class="b line" id="more" hidden>더 보기</button>
     </div>
+    <button class="b" id="fresh" hidden>새 글 보기</button>
     <button class="b" id="write" aria-label="글쓰기" title="글쓰기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 19.500l1-4.500L16 4.500l3.500 3.500L9 18.500zM13.500 7l3.500 3.500"/></svg></button>
   </section>
 
