@@ -18,7 +18,8 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
 .l{opacity:.8}.live .l{opacity:.9}
 .r{justify-self:end;display:grid;grid-template-columns:auto auto;gap:0 .7em}.r b{text-align:right}
 .r.next{grid-template-columns:auto;text-align:right}.r.next b{font-size:1.25em}
-i{position:absolute;left:0;bottom:0;height:max(4px,2.2vh);background:#f5df2e;border-radius:0 4px 4px 0}
+/* 지금 교시에서 지나간 만큼 왼쪽부터 흐려진다 (시간표의 지금 교시 줄과 같은 방식) */
+i{position:absolute;inset:0 auto 0 0;background:#e7f0ea;opacity:.42;pointer-events:none}
 /* 세로로 긴 칸에서는 위아래로 쌓는다 */
 @media(max-aspect-ratio:11/10){a{grid-template-columns:1fr;align-content:center;gap:4vh 0;padding:0 9vw;font-size:clamp(6px,min(7vw,5.2vh),30px)}.r,.r.next{justify-self:start;text-align:left}}
 </style>
@@ -34,8 +35,8 @@ function draw() {
   if (n.live) for (const [k, v] of n.rows) right.append(mk('span', '', k), mk('b', '', v));
   else if (u) right.append(mk('span', '', '다음 수업'), mk('b', '', Schedule.label(u.date)), mk('span', '', Schedule.hm(u.s) + ' 시작'));
   const kids = [left, right];
-  if (n.live) {   // 아래 노란 줄: 오늘 수업이 얼마나 지나갔는지
-    const bar = mk('i', '', ''); bar.style.width = (n.t.min - n.today.s) / (n.today.e - n.today.s) * 100 + '%'; kids.push(bar);
+  if (n.live) {
+    const p = n.today.periods.find(p => n.t.min >= p.s && n.t.min < p.e), bar = mk('i', '', ''); bar.style.width = (n.t.min - p.s) / (p.e - p.s) * 100 + '%'; kids.push(bar);
   }
   box.className = n.live ? 'live' : ''; box.replaceChildren(...kids);
 }
