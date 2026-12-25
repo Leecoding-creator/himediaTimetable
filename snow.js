@@ -272,7 +272,7 @@
     }
     for (const m of [...men]) {
       if (!m.S.on && !m.air) { m.air = true; m.S = bank; }                                  // 놓여 있던 네모가 사라졌다
-      if (!m.air && m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; }     // 네모 끝에서 굴러떨어진다
+      if (!m.air && m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; m.vx = m.roll || 0; m.vy = 0; m.roll = 0; m.by = undefined; }     // 네모 끝에서 굴러떨어진다
       if (drag?.m === m) {
         if (m.air && m.tx !== undefined) {   // 무게가 있는 것처럼 손을 뒤따라온다
           m.vx = (m.vx || 0) + ((m.tx - m.x) * 700 - (m.vx || 0) * 46) * dt; m.vy = (m.vy || 0) + ((m.ty - m.y) * 700 - (m.vy || 0) * 46) * dt;
@@ -283,9 +283,11 @@
       if (!m.air && m.roll) {   // 손을 떠나 혼자 굴러가는 중: 눈을 먹으며 점점 느려지다 멈춘다
         const dx = m.roll * dt, x = Math.max(m.rs[0] * .6, Math.min(W - m.rs[0] * .6, m.x + dx));
         if (men.some(o => o !== m && !o.air && o.S === m.S && Math.abs(o.x - x) < (o.rs[0] + m.rs[0]) * .9) || x !== m.x + dx) { m.roll = 0; settle(m, m.S); continue; }   // 다른 눈덩이나 화면 끝에 닿으면 멈춘다
-        roll(m, m.S, x, dx); m.roll *= Math.exp(-dt * (1.6 + m.rs[0] * .03));
+        const by0 = m.by, r0 = m.rs[0]; roll(m, m.S, x, dx);
+        m.roll *= Math.exp(-dt * (2.8 + m.rs[0] * .05)) * (r0 / m.rs[0]) ** 2;   // 눈을 먹어 무거워진 만큼, 그리고 눈에 파묻혀 굴러가는 만큼 느려진다
+        if (by0 !== undefined && dx) m.roll += Math.max(-1.2, Math.min(1.2, (m.by - by0) / Math.abs(dx))) * Math.sign(dx) * 1500 * dt;   // 오르막에서는 힘이 빠지고(멈췄다 되굴러 내려오기도 한다) 내리막에서는 붙는다
         if (m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; m.vx = m.roll; m.vy = 0; m.roll = 0; m.by = undefined; continue; }   // 네모 끝을 넘으면 그대로 날아 떨어진다
-        if (Math.abs(m.roll) < 28) { m.roll = 0; settle(m, m.S); }
+        if (Math.abs(m.roll) < 22 && Math.abs(m.by - by0) < 1) { m.roll = 0; settle(m, m.S); }
         continue;
       }
       if (!m.air) { m.y = restY(m); continue; }
