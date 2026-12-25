@@ -167,6 +167,9 @@
   const snowAt = (x, y) => ledges.find(L => within(L, x, 6) && Math.abs(y - top(L, x)) < 16 && y < L.floor(x - L.x0) + 6) || (y > top(bank, x) - 14 ? bank : null);
   const pick = (x, y) => men.findLast(m => m.rs.length === 1 && Math.hypot(x - m.x, y - m.y) < m.rs[0] + 12);
   function down(e) {
+    if (!e.button && treeOn() && !e.target.closest?.('a,button,input,textarea,select,label,dialog') && treeHit(e.clientX, e.clientY)) {
+      drag = { tree: true, id: e.pointerId }; tree.hold = e.clientX; document.documentElement.style.cursor = 'grabbing'; return;
+    }
     if (e.button || !free(e.target)) return;
     const x = e.clientX, y = e.clientY;
     let m = pick(x, y);
@@ -197,11 +200,13 @@
       if (eye && now - eye.t < 120) { const k = 1000 / Math.max(8, now - eye.t); eye.vx += ((e.clientX - eye.x) * k - eye.vx) * .5; eye.vy += ((e.clientY - eye.y) * k - eye.vy) * .5; eye.x = e.clientX; eye.y = e.clientY; eye.t = now; }
       else eye = { x: e.clientX, y: e.clientY, vx: 0, vy: 0, t: now };
     }
+    if (drag?.tree) { if (e.pointerId === drag.id) tree.hold = e.clientX; return; }
     if (drag) { if (e.pointerId === drag.id) step(e); return; }
-    if (e.pointerType === 'mouse') document.documentElement.style.cursor = free(e.target) && (pick(e.clientX, e.clientY) || snowAt(e.clientX, e.clientY)) ? 'grab' : '';
+    if (e.pointerType === 'mouse') document.documentElement.style.cursor = treeOn() && treeHit(e.clientX, e.clientY) ? 'grab' : free(e.target) && (pick(e.clientX, e.clientY) || snowAt(e.clientX, e.clientY)) ? 'grab' : '';
   }
   function up(e) {
     if (!drag || e.pointerId !== drag.id) return;
+    if (drag.tree) { drag = null; tree.hold = null; document.documentElement.style.cursor = ''; return; }
     const m = drag.m; drag = null; document.documentElement.style.cursor = '';
     if (!m.air) settle(m, m.S);   // 들고 있었으면 떨어지다가 닿는 곳에 놓인다
   }
@@ -280,6 +285,61 @@
     const hi = q.createRadialGradient(x - r * .32, y - r * .42, 0, x - r * .32, y - r * .42, r * .7);   // 위쪽에 부드러운 빛
     hi.addColorStop(0, 'rgba(255,255,255,0)'); hi.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = hi; q.fill();
   }
+  // ── 크리스마스 트리 (데스크톱 왼쪽 아래) ── 눈이 조금씩 얹히고, 잡아 흔들거나 마우스가 스치면 세기만큼 털린다
+  const tree = { x: 172, ang: 0, v: 0, snow: .7, hold: null };
+  const treeOn = () => !phone && innerWidth >= 1000 && innerHeight >= 560;
+  const treeBase = () => top(bank, tree.x) + 6;
+  const treeHit = (x, y) => { const by = treeBase(); return Math.abs(x - tree.x) < 48 * (1 - Math.max(0, by - 20 - y) / 150) + 6 && y < by && y > by - 136; };
+  const TIERS = [[46, -16, -64, '#2c6a51'], [38, -44, -88, '#327559'], [29, -68, -108, '#388061'], [19, -90, -126, '#3e8b69']];   // 반폭, 밑단 y, 꼭대기 y, 색
+  const BULBS = ['#f6c453', '#e8594e', '#62b0ea', '#f39a4a', '#f4f1e6'];
+  function drawTree(c, t, dt) {
+    if (!treeOn()) return;
+    const L0 = ledges[0]; tree.x = L0?.on ? Math.max(126, Math.min(L0.x0 - 60, 230)) : 150;   // 의견 버튼과 카드 사이 빈자리
+    const T = tree, by = treeBase(), q = og, prev = T.ang;
+    if (T.hold !== null) { const want = Math.max(-.3, Math.min(.3, (T.hold - T.x) / 160)); T.ang += (want - T.ang) * Math.min(1, dt * 18); T.v = (T.ang - prev) / Math.max(dt, .004); }
+    else {
+      if (eye && eye.vx !== undefined && treeHit(eye.x, eye.y)) T.v += Math.max(-900, Math.min(900, eye.vx)) * dt * .011;   // 마우스가 스치면 그 세기만큼 흔들린다
+      T.v += (-T.ang * 95 - T.v * 4.2) * dt; T.ang += T.v * dt;
+    }
+    T.ang = Math.max(-.36, Math.min(.36, T.ang));
+    T.snow = Math.min(1, T.snow + dt / 55);
+    const shake = Math.abs(T.v);
+    if (shake > .45 && T.snow > .02) {   // 흔들리는 세기만큼 눈이 털려 떨어진다
+      const lose = Math.min(T.snow, shake * dt * .45); T.snow -= lose;
+      let n = lose * 170; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+      while (n-- > 0) { const u = Math.random(), hgt = 20 + u * 100, half = 44 * (1 - u * .82); fx.push({ type: 'puff', x: T.x + (Math.random() * 2 - 1) * half + hgt * Math.sin(T.ang), y: by - hgt, vx: T.v * 55 + (Math.random() - .5) * 50, vy: Math.random() * 40, g: 640, life: 0, max: .7 + Math.random() * .7, r: 1 + Math.random() * 2.2 }); }
+    }
+    q.save(); q.translate(T.x, by); q.rotate(T.ang * .55);
+    q.fillStyle = c.dark ? '#6a5746' : '#6f5a47'; q.beginPath(); q.roundRect(-5, -24, 10, 26, 3); q.fill();
+    const sa = Math.min(1, T.snow * 3);
+    TIERS.forEach(([hw, b, tip, col], i) => {
+      q.translate(0, b); q.rotate(T.ang * .22); q.translate(0, -b);   // 위로 갈수록 더 휜다
+      q.fillStyle = col; q.beginPath(); q.moveTo(0, tip);
+      q.quadraticCurveTo(hw * .45, (tip + b) / 2 + 4, hw, b - 2); q.quadraticCurveTo(hw * 1.02, b + 3, hw * .8, b + 2);
+      q.quadraticCurveTo(hw * .4, b + 8, 0, b + 5); q.quadraticCurveTo(-hw * .4, b + 8, -hw * .8, b + 2);
+      q.quadraticCurveTo(-hw * 1.02, b + 3, -hw, b - 2); q.quadraticCurveTo(-hw * .45, (tip + b) / 2 + 4, 0, tip); q.fill();
+      if (sa > 0) {   // 가지 위에 얹힌 눈
+        const k = .28 + .42 * T.snow, ry = tip + (b - tip) * k, rx = hw * k * .95;
+        q.globalAlpha = sa; q.fillStyle = c.snow; q.beginPath(); q.moveTo(0, tip - 1.5);
+        q.quadraticCurveTo(rx * .55, (tip + ry) / 2, rx, ry); q.quadraticCurveTo(rx * .6, ry + 5, rx * .3, ry - 1); q.quadraticCurveTo(0, ry + 6, -rx * .3, ry - 1);
+        q.quadraticCurveTo(-rx * .6, ry + 5, -rx, ry); q.quadraticCurveTo(-rx * .55, (tip + ry) / 2, 0, tip - 1.5); q.fill();
+        for (const s of [-1, 1]) { q.beginPath(); q.ellipse(s * hw * .78, b - 2.5, 3 + 4 * T.snow, 2 + 2 * T.snow, 0, 0, 6.2832); q.fill(); }
+        q.globalAlpha = 1;
+      }
+      const n = 4 - (i > 1 ? 1 : 0) - (i > 2 ? 1 : 0);   // 전구: 천천히 반짝인다
+      for (let j = 0; j < n; j++) {
+        const u = n === 1 ? .5 : j / (n - 1), bx = hw * (-.62 + 1.24 * u) * .9, byy = b - 9 + Math.sin(u * Math.PI) * 5 - (i % 2 ? 3 : 0), a = .55 + .45 * Math.sin(t / 520 + i * 1.7 + j * 2.3), col2 = BULBS[(i * 2 + j) % BULBS.length];
+        q.fillStyle = col2; q.globalAlpha = a * .22; q.beginPath(); q.arc(bx, byy, 6, 0, 6.2832); q.fill();
+        q.globalAlpha = .65 + .35 * a; q.beginPath(); q.arc(bx, byy, 2.3, 0, 6.2832); q.fill(); q.globalAlpha = 1;
+      }
+    });
+    // 별
+    const sy = -131, tw = .75 + .25 * Math.sin(t / 700);
+    q.fillStyle = '#f6c453'; q.globalAlpha = .22 * tw; q.beginPath(); q.arc(0, sy, 12, 0, 6.2832); q.fill(); q.globalAlpha = 1;
+    q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 3.4 : 7.5; q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, sy + Math.sin(a) * rr); } q.closePath(); q.fill();
+    q.restore();
+    q.fillStyle = c.snow; q.beginPath(); q.ellipse(T.x, by + 2, 21, 6.5, 0, 0, 6.2832); q.fill();   // 밑동을 덮은 눈
+  }
   function man(m, c, t) {
     const k = m.pop ? Math.min(1, (t - m.pop) / 380) : 1, pop = 1 + Math.sin(k * Math.PI) * .12;   // 놓일 때 살짝 통통
     if (m.rs.length === 1) {
@@ -346,7 +406,6 @@
     const blink = (t + m.x * 37) % 4300 < 130 ? .15 : 1, er = Math.max(1.3, hr * .085);
     g.fillStyle = c.coal;
     for (const s of [-1, 1]) { g.beginPath(); g.ellipse(fx + s * gap, fy - hr * .08, er, er * blink, 0, 0, 6.2832); g.fill(); }
-    if (blink === 1 && er > 2) { g.fillStyle = 'rgba(255,255,255,.75)'; for (const s of [-1, 1]) { g.beginPath(); g.arc(fx + s * gap - er * .3, fy - hr * .08 - er * .3, er * .3, 0, 6.2832); g.fill(); } }
     // 당근 코: 작고 뭉툭하다. 보는 쪽으로 조금 나온다
     const nx = fx, ny = fy + hr * .13, tip = m.lx * hr * .42, nb = Math.max(1.6, hr * .1);
     g.fillStyle = g.strokeStyle = '#f2914e'; g.lineWidth = nb * .7; g.lineJoin = 'round';
@@ -416,6 +475,7 @@
     settleSnow(dt); physics(dt);
     heap(bank, c, true); for (const L of ledges) if (L.on) heap(L, c);
     for (const m of men) man(m, c, t);
+    drawTree(c, t, dt);
     for (const f of fx) {
       const a = Math.min(1, (f.max - f.life) / (f.type === 'puff' ? .3 : .45));
       if (f.type === 'puff') { og.globalAlpha = a * .9; og.fillStyle = c.snow; og.beginPath(); og.arc(f.x, f.y, f.r, 0, 6.2832); og.fill(); og.globalAlpha = 1; continue; }
