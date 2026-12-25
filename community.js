@@ -102,7 +102,7 @@ function drawSeats() {
       b.dataset.n = n; box.append(b);
     }
     // PC에서만: 화면 캡처해서 붙여넣는 방법 안내
-    if (matchMedia('(hover:hover) and (pointer:fine)').matches) box.append(el('p', { className: 'note tip', innerHTML: '<kbd>윈도우</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>로 화면을 캡처한 뒤, 내 모니터를 누르고 <kbd>Ctrl</kbd> + <kbd>V</kbd>로 붙여넣으세요.' }));
+    if (matchMedia('(hover:hover) and (pointer:fine)').matches) box.append(el('p', { className: 'note tip', innerHTML: '<kbd>윈도우</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>로 화면을 캡처한 뒤, 이 화면에서 <kbd>Ctrl</kbd> + <kbd>V</kbd>를 누르면 내 모니터에 올라갑니다.' }));
     box.append(el('div', { className: 'bar' }));
     let lastW = 0;   // 폭이 바뀔 때만 다시 배치한다. 높이는 모니터가 움직이는 동안 계속 변하므로 무시
     new ResizeObserver(() => { if (box.clientWidth === lastW) return; lastW = box.clientWidth; box.classList.add('still'); place(); box.offsetWidth; box.classList.remove('still'); }).observe(box);
@@ -200,7 +200,7 @@ async function addSeatPics(files) {
       await run(sb.storage.from('posts').upload(thumb(path), small, { contentType: 'image/jpeg' }));
       let res; try { res = await run(sb.rpc('add_seat_pic', { file: path })); } catch (e) { dropFiles([path]); throw e; }
       if (res !== 'ok') { dropFiles([path]); throw new Error(res === 'full' ? '12장까지 올릴 수 있습니다. 먼저 사진을 지워 주세요.' : '연결된 자리가 없습니다. 관리자에게 알려 주세요.'); }
-      note = '사진을 올렸습니다.';
+      note = '내 모니터에 사진을 올렸습니다.';
     }
   } catch (e) { note = e.message; }
   peekAt = 0; await (seatsReady = loadSeats()); say(note); seatBusy = false;
@@ -482,7 +482,8 @@ for (const ev of ['dragenter', 'dragover', 'dragleave', 'drop']) $('pdlg').addEv
 $('file').onchange = e => { const files = [...e.target.files]; e.target.value = ''; addFiles(files); };
 // 스크린샷 붙여넣기: Ctrl+V, 또는 폰에서는 붙여넣기 버튼
 addEventListener('paste', e => {
-  const seat = !$('feed').hidden && mySeat !== null && peek === mySeat && !document.querySelector('dialog[open]');
+  // 커뮤니티 목록 화면에서는 내 모니터를 열지 않아도 내 자리에 바로 올라간다
+  const seat = !$('feed').hidden && mySeat !== null && !document.querySelector('dialog[open]');
   if (!$('pdlg').open && !seat) return;
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
   // 엑셀처럼 글자와 그림이 함께 복사된 경우, 입력칸에서는 글자를 붙여넣는다
