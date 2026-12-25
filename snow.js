@@ -82,7 +82,7 @@
         const x = S.x0 + Math.random() * S.w, lx = Math.max(0, Math.min(S.w, x - S.x0));
         // 자리마다 잘 쌓이는 곳과 덜 쌓이는 곳이 조금씩 다르고, 가끔은 한 뭉치가 더 내려앉는다
         const lim = S.cap(lx) * (.86 + .14 * Math.sin(lx * .021 + NZ[0]) + .09 * Math.sin(lx * .057 + NZ[1])), full = lim > 0 ? Math.min(1, S.h[col(S, x)] / lim) : 1;
-        pile(S, x, (.5 + Math.random() * 1.3) * (Math.random() < .06 ? 2.2 : 1) * 1.4 * (1 - full) ** 1.6, (S === bank ? 5 : 3) + (Math.random() * 9 | 0));
+        pile(S, x, (.5 + Math.random() * 1.3) * (Math.random() < .06 ? 2.2 : 1) * 1.7 * (1 - full) ** 1.6, (S === bank ? 5 : 3) + (Math.random() * 9 | 0));
       }
     }
   }
