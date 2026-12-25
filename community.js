@@ -569,7 +569,7 @@ $('mBug').onclick = () => {
       ok.disabled = true; msg.textContent = '보내는 중';
       try { await run(sb.from('feedback').insert({ type: '버그', name: me.nickname, body: own ? more : more ? `${c}: ${more}` : c })); d.close(); $('mMsg').textContent = '제보했습니다. 고맙습니다!'; scrollTo(0, 0); }
       catch (err) { msg.textContent = err.message; ok.disabled = false; }
-    } }, list, text, el('p', { className: 'note', textContent: '제보 내용과 닉네임은 관리자만 볼 수 있습니다.' }), msg, ok));
+    } }, list, text, msg, ok));
   document.body.append(d); d.showModal();
 };
 $('mPosts').onclick = () => go('mine', 1);
