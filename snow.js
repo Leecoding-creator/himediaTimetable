@@ -70,10 +70,14 @@
       while (n-- > 0) pile(S, S.x0 + Math.random() * S.w, .5 + Math.random() * 1.3, (S === bank ? 5 : 3) + (Math.random() * 9 | 0));
     }
   }
-  // 눈덩이가 지나간 자리(x0~x1)는 눈이 남김없이 쓸려 올라간다. 쓸어 담은 넓이(px²)를 돌려준다
-  function carve(S, x0, x1, r) {
-    const a = col(S, Math.min(x0, x1) - r * .45), b = col(S, Math.max(x0, x1) + r * .45); let area = 0;
-    for (let k = a; k <= b; k++) { const take = Math.max(0, S.h[k] - S.low); S.h[k] -= take; area += take * STEP; }
+  // 눈덩이의 둥근 밑면이 실제로 닿은 눈만 붙어 올라간다. (x0~x1: 이번에 굴러간 구간, by: 눈덩이 밑바닥 y) 붙은 넓이(px²)를 돌려준다
+  function carve(S, x0, x1, r, by) {
+    const lo = Math.min(x0, x1), hi = Math.max(x0, x1), a = col(S, lo - r), b = col(S, hi + r); let area = 0;
+    for (let k = a; k <= b; k++) {
+      const x = S.x0 + k * STEP, d = x - Math.max(lo, Math.min(hi, x)); if (Math.abs(d) >= r) continue;
+      const fl = S.floor(Math.min(S.w, k * STEP)), keep = Math.max(S.low, fl - (by - r + Math.sqrt(r * r - d * d)));   // 이 칸에서 눈덩이 아래에 남는 눈 높이
+      if (S.h[k] > keep) { area += (S.h[k] - keep) * STEP; S.h[k] = keep; }
+    }
     return area;
   }
 
@@ -167,7 +171,7 @@
     const x = e.clientX, y = e.clientY;
     let m = pick(x, y);
     if (!m) { const S = snowAt(x, y); if (!S) return; m = { x, y, rs: [7], rot: 0, S, air: false, vy: 0, pop: 0 }; men.push(m); if (men.length > 8) men.shift(); }
-    drag = { m, x, y, id: e.pointerId }; men.splice(men.indexOf(m), 1); men.push(m);
+    m.by = undefined; drag = { m, x, y, id: e.pointerId }; men.splice(men.indexOf(m), 1); men.push(m);
     document.documentElement.style.cursor = 'grabbing'; step(e);
   }
   function step(e) {
@@ -176,10 +180,16 @@
     const S = below(x, y), gy = top(S, x);
     if (y > gy - m.rs[0] * 1.7 - 10) {
       // 눈 위에서 굴리는 중: 지나간 자리의 눈을 먹은 만큼 커진다
+      if (m.S !== S || m.air) m.by = undefined;
       m.S = S; m.air = false; m.x = x; m.rot += dx / m.rs[0];
-      const area = carve(S, x - dx, x, m.rs[0]);
+      // 눈덩이는 앞쪽 눈에 제 크기만큼만 파묻혀 굴러간다
+      const r0 = m.rs[0], lx = Math.max(0, Math.min(S.w, x - S.x0)), fl = S.floor(lx), ahead = top(S, x + Math.sign(dx) * (r0 + STEP));
+      let by = Math.min(fl - S.low, (dx || m.by === undefined ? ahead : m.by - r0 * .75) + r0 * .75);
+      if (m.by !== undefined) { const lim = Math.abs(dx) * 1.4 + 1.5; by = m.by + Math.max(-lim, Math.min(lim, by - m.by)); }   // 높낮이는 굴러간 만큼만 따라간다
+      m.by = by;
+      const area = carve(S, x - dx, x, r0, by); m.y = by - r0;
       m.rs[0] = Math.min(S.maxR, Math.sqrt(m.rs[0] ** 2 + area * .3));
-    } else { m.air = true; m.x = x; m.y = y; m.rot += dx / m.rs[0] * .3; }   // 들어 올림
+    } else { m.air = true; m.by = undefined; m.x = x; m.y = y; m.rot += dx / m.rs[0] * .3; }   // 들어 올림
   }
   function move(e) {
     if (e.pointerType === 'mouse') {
