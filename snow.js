@@ -134,7 +134,11 @@
     } else { m.air = true; m.x = x; m.y = y; m.rot += dx / m.rs[0] * .3; }   // 들어 올림
   }
   function move(e) {
-    if (e.pointerType === 'mouse') eye = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'mouse') {
+      const now = performance.now();
+      if (eye && now - eye.t < 120) { const k = 1000 / Math.max(8, now - eye.t); eye.vx += ((e.clientX - eye.x) * k - eye.vx) * .5; eye.vy += ((e.clientY - eye.y) * k - eye.vy) * .5; eye.x = e.clientX; eye.y = e.clientY; eye.t = now; }
+      else eye = { x: e.clientX, y: e.clientY, vx: 0, vy: 0, t: now };
+    }
     if (drag) { if (e.pointerId === drag.id) step(e); return; }
     if (e.pointerType === 'mouse') document.documentElement.style.cursor = free(e.target) && (pick(e.clientX, e.clientY) || snowAt(e.clientX, e.clientY)) ? 'grab' : '';
   }
@@ -237,7 +241,24 @@
     // 내리는 눈: 바람이 천천히 바뀌고, 눈송이마다 제 박자로 흔들리며 떨어진다
     wind = 14 * Math.sin(t / 7000) + 9 * Math.sin(t / 2900 + 1.7) + 5 * Math.sin(t / 1300 + .4);
     g.fillStyle = c.flake;
+    // 마우스가 지나가면 둘레의 눈송이가 옆으로 밀려나고, 지나간 뒤에는 그 바람에 끌려 조금 따라온다
+    let sp = 0;
+    if (eye && eye.vx !== undefined) { const k = Math.exp(-dt * 5); eye.vx *= k; eye.vy *= k; sp = Math.min(1600, Math.hypot(eye.vx, eye.vy)); }
+    const RR = 120, kd = Math.exp(-dt * 1.5);
     for (const f of flakes) {
+      if (sp > 30) {
+        const dx = f.x - eye.x, dy = f.y - eye.y, d2 = dx * dx + dy * dy;
+        if (d2 < RR * RR) {
+          const d = Math.sqrt(d2) || 1, w = (1 - d / RR) ** 2 * (.5 + f.z * .7), nx = eye.vx / sp, ny = eye.vy / sp;
+          const side = (dx * -ny + dy * nx) >= 0 ? 1 : -1;   // 지나가는 길의 어느 쪽에 있는지
+          f.ux = (f.ux || 0) + (-ny * side * sp * 1.5 + dx / d * sp * .9 + eye.vx * 1.1) * w * dt * 6;
+          f.uy = (f.uy || 0) + (nx * side * sp * 1.5 + dy / d * sp * .9 + eye.vy * 1.1) * w * dt * 6;
+        }
+      }
+      if (f.ux || f.uy) {
+        const u = Math.hypot(f.ux, f.uy); if (u > 420) { f.ux *= 420 / u; f.uy *= 420 / u; }
+        f.x += f.ux * dt; f.y += f.uy * dt; f.ux *= kd; f.uy *= kd; if (u < 1) f.ux = f.uy = 0;
+      }
       f.ph += dt * f.sp; f.y += (f.vy + Math.sin(f.ph * .7) * 5) * dt; f.x += (wind * (.35 + f.z * .8) + Math.cos(f.ph) * f.sw) * dt;
       if (f.x < -100) f.x += W + 200; else if (f.x > W + 100) f.x -= W + 200;
       const L = f.z > .25 && ledges.find(L => within(L, f.x, 4) && f.y >= top(L, f.x) && f.y <= top(L, f.x) + 14);
@@ -251,5 +272,5 @@
     for (const b of bits) ball(b.x, b.y, b.r, c, b.rot, og);
   }
   size(); addEventListener('resize', size); requestAnimationFrame(draw);
-  window.__snow = { men, bits, bank, ledges };   // 점검용
+  window.__snow = { men, bits, bank, ledges, flakes };   // 점검용
 })();
