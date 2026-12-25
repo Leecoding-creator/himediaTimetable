@@ -344,7 +344,7 @@
   const tree = { x: 172, ang: 0, v: 0, snow: .7, hold: null, planted: false, grow: 1, lit: 1, by: null };
   const desk = () => !phone && innerWidth >= 1000 && innerHeight >= 560;
   const treeOn = () => desk() || tree.planted;          // 폰에서는 누가 와서 심어 준 뒤에만 있다
-  const treeSc = () => desk() ? 1 : .6;                 // 폰의 트리는 작다
+  const treeSc = () => desk() ? 1 : .7;                 // 폰의 트리는 작다
   const treeBase = () => desk() || tree.by === null ? H - 20 : tree.by;
   const treeHit = (x, y) => { const by = treeBase(), k = treeSc(); return Math.abs(x - tree.x) < (48 * (1 - Math.max(0, by - 20 * k - y) / (150 * k)) + 6) * k + 8 && y < by && y > by - 136 * k; };
   const TIERS = [[46, -16, -64, '#2c6a51'], [38, -44, -88, '#327559'], [29, -68, -108, '#388061'], [19, -90, -126, '#3e8b69']];   // 반폭, 밑단 y, 꼭대기 y, 색
@@ -431,7 +431,7 @@
     G.y += (top(bank, G.x) - G.y) * Math.min(1, dt * 12);
     if (G.kind !== 'walk' && moving && G.v > 60 && Math.random() < .5) fx.push({ type: 'puff', x: G.x - (G.kind === 'jet' ? 24 : 34), y: G.y - 2, vx: -G.v * .25 + (Math.random() - .5) * 40, vy: -30 - Math.random() * 70, life: 0, max: .35 + Math.random() * .35, r: 1 + Math.random() * 1.8 });   // 뒤로 날리는 눈
     const has = G.st === 'in' || (G.st === 'work' && (t - G.t0) / G.work < .22), wk = G.st === 'work' ? Math.sin(Math.min(1, (t - G.t0) / G.work) * Math.PI) : 0;   // has: 아직 나무를 들고 있다, wk: 심느라 숙인 정도
-    q.save(); q.translate(G.x, G.y + 1); q.scale(1.2, 1.2); q.lineCap = q.lineJoin = 'round';
+    q.save(); q.translate(G.x, G.y + 1); q.scale(1.05, 1.05); q.lineCap = q.lineJoin = 'round';
     const still = G.st === 'work' ? Math.min(1, wk * 3) : 0;
     if (G.kind === 'walk') {
       const hop = still ? Math.abs(Math.sin(t / 140)) * 5 * still : moving ? Math.abs(Math.cos(G.ph * .3)) * 1.4 : 0;
