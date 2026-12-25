@@ -280,9 +280,11 @@
         }
         continue;
       }
+      if (!m.air && !m.roll && (m.x < -m.rs[0] * .7 || m.x > W + m.rs[0] * .7)) { men.splice(men.indexOf(m), 1); continue; }   // 화면 밖에 멈춘 것은 치운다
       if (!m.air && m.roll) {   // 손을 떠나 혼자 굴러가는 중: 눈을 먹으며 점점 느려지다 멈춘다
-        const dx = m.roll * dt, x = Math.max(m.rs[0] * .6, Math.min(W - m.rs[0] * .6, m.x + dx));
-        if (men.some(o => o !== m && !o.air && o.S === m.S && Math.abs(o.x - x) < (o.rs[0] + m.rs[0]) * .9) || x !== m.x + dx) { m.roll = 0; settle(m, m.S); continue; }   // 다른 눈덩이나 화면 끝에 닿으면 멈춘다
+        const dx = m.roll * dt, x = m.x + dx;
+        if (x < -m.rs[0] - 30 || x > W + m.rs[0] + 30) { men.splice(men.indexOf(m), 1); continue; }   // 화면 밖으로 굴러 나가면 그대로 사라진다
+        if (men.some(o => o !== m && !o.air && o.S === m.S && Math.abs(o.x - x) < (o.rs[0] + m.rs[0]) * .9)) { m.roll = 0; settle(m, m.S); continue; }   // 다른 눈덩이에 닿으면 멈춘다
         const by0 = m.by, r0 = m.rs[0]; roll(m, m.S, x, dx);
         m.roll *= Math.exp(-dt * (2.8 + m.rs[0] * .05)) * (r0 / m.rs[0]) ** 2;   // 눈을 먹어 무거워진 만큼, 그리고 눈에 파묻혀 굴러가는 만큼 느려진다
         if (by0 !== undefined && dx) m.roll += Math.max(-1.2, Math.min(1.2, (m.by - by0) / Math.abs(dx))) * Math.sign(dx) * 1500 * dt;   // 오르막에서는 힘이 빠지고(멈췄다 되굴러 내려오기도 한다) 내리막에서는 붙는다
@@ -291,7 +293,8 @@
         continue;
       }
       if (!m.air) { m.y = restY(m); continue; }
-      m.vy += 1700 * dt; m.y += m.vy * dt; m.vx = (m.vx || 0) * Math.exp(-dt * .5); m.x = Math.max(8, Math.min(W - 8, m.x + m.vx * dt)); m.rot += (m.vx / m.rs[0] + 1.5) * dt;
+      m.vy += 1700 * dt; m.y += m.vy * dt; m.vx = (m.vx || 0) * Math.exp(-dt * .5); m.x += m.vx * dt; m.rot += (m.vx / m.rs[0] + 1.5) * dt;
+      if (m.x < -m.rs[0] - 30 || m.x > W + m.rs[0] + 30) { men.splice(men.indexOf(m), 1); continue; }   // 화면 밖으로 날아가면 그대로 사라진다
       const S = below(m.x, m.y - m.rs[0]), o = under(m, S), land = o ? stackTop(o) - m.rs[0] * .7 : top(S, m.x) - m.rs[0] * .86;
       if (m.y >= land) {
         m.y = land;
