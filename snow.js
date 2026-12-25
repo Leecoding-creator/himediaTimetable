@@ -12,7 +12,7 @@
   const cv = layer(-1), g = cv.getContext('2d'), ov = layer(50), og = ov.getContext('2d');   // ov: 들어 올린 눈덩이용
   // 배경색을 body에서 html로 옮겨야 그 사이에 깔린 눈이 보인다
   // 밝은 화면에서는 저녁부터 아침까지 배경이 옅은 푸른빛으로 천천히 바뀐다 (한국 시간 기준, 16:30~18:30에 물들고 06:30~08:00에 걷힌다)
-  document.head.append(Object.assign(document.createElement('style'), { textContent: 'html{background:color-mix(in srgb,color-mix(in srgb,color-mix(in srgb,var(--bg),#d3e1f2 calc(var(--dusk,0)*100%)),#a9bfdc calc(var(--night,0)*100%)),#8aa5cb calc(var(--deep,0)*100%))}' + '@media(prefers-color-scheme:light){:root{--sub:color-mix(in srgb,#5a686b,#2c393e calc(var(--night,0)*55% + var(--deep,0)*45%))}}' + '@media(prefers-color-scheme:dark){html{background:color-mix(in srgb,color-mix(in srgb,var(--bg),#1a2b4c calc(var(--night,0)*100%)),#111f3d calc(var(--deep,0)*100%))}}' }));
+  document.head.append(Object.assign(document.createElement('style'), { textContent: 'html{background:color-mix(in srgb,color-mix(in srgb,color-mix(in srgb,color-mix(in srgb,var(--bg),#d3e1f2 calc(var(--dusk,0)*100%)),#a9bfdc calc(var(--night,0)*100%)),#8aa5cb calc(var(--deep,0)*100%)),#6584b5 calc(var(--deepest,0)*100%))}' + '@media(prefers-color-scheme:light){:root{--sub:color-mix(in srgb,#5a686b,#1f2b30 calc(var(--night,0)*40% + var(--deep,0)*30% + var(--deepest,0)*30%))}}' + '@media(prefers-color-scheme:dark){html{background:color-mix(in srgb,color-mix(in srgb,color-mix(in srgb,var(--bg),#1a2b4c calc(var(--night,0)*100%)),#111f3d calc(var(--deep,0)*100%)),#09132b calc(var(--deepest,0)*100%))}}' }));
   document.body.style.background = 'transparent';
   let nightK = 0;
   const dusk = () => {
@@ -20,7 +20,8 @@
     document.documentElement.style.setProperty('--dusk', (h >= 16.5 ? sm((h - 16.5) / 2) : h < 6.5 ? 1 : 1 - sm((h - 6.5) / 1.5)).toFixed(3));
     nightK = h >= 18.5 ? sm((h - 18.5) / 2.5) : h < 5.5 ? 1 : 1 - sm((h - 5.5) / 1.5);   // 18:30~21:00에 더 짙어지고 05:30~07:00에 옅어진다
     document.documentElement.style.setProperty('--night', nightK.toFixed(3));
-    document.documentElement.style.setProperty('--deep', (h >= 21 ? sm((h - 21) / 2.5) : h < 4 ? 1 : 1 - sm((h - 4) / 1.5)).toFixed(3));   // 21:00~23:30에 가장 깊은 밤 색이 되고 04:00~05:30에 걷힌다
+    document.documentElement.style.setProperty('--deep', (h >= 21 ? sm((h - 21) / 2.5) : h < 4 ? 1 : 1 - sm((h - 4) / 1.5)).toFixed(3));   // 21:00~23:30에 깊은 밤 색이 되고 04:00~05:30에 걷힌다
+    document.documentElement.style.setProperty('--deepest', (h >= 23.5 ? sm((h - 23.5) / 2) : h < 1.5 ? sm((h + .5) / 2) : h < 3.5 ? 1 : 1 - sm((h - 3.5) / 1)).toFixed(3));   // 23:30~01:30에 가장 깊은 밤 색이 되고 03:30~04:30에 걷힌다
   };
   dusk(); setInterval(dusk, 60000);
   document.body.prepend(cv); document.body.append(ov);
