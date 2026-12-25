@@ -309,9 +309,10 @@ async function checkNews() {
     else if (top > mark('seenPost')) for (const p of await run(sb.from('posts').select('id,author,kind,title,created_at,author_name,profiles!posts_author_fkey(nickname)').gt('id', mark('seenPost')).order('id', { ascending: false }).limit(30)))
       if (p.author !== user.id) got.push({ at: p.created_at, post: p.id, title: p.title, sub: `${KIND[p.kind]}, ${p.author_name || p.profiles.nickname}` });
     if (me.is_admin) {
-      const fTop = (await run(sb.from('feedback').select('id').order('id', { ascending: false }).limit(1)))[0]?.id || 0;
+      // 의견은 관리자만 읽을 수 있어서 관리자용 조회를 쓴다
+      const fb = await run(sb.rpc('admin_feedback')), fTop = Math.max(0, ...fb.map(f => f.id));
       if (!mark('seenFb')) mark('seenFb', fTop || -1);
-      else if (fTop > mark('seenFb')) for (const f of await run(sb.from('feedback').select('id,type,body,created_at').gt('id', mark('seenFb')).order('id', { ascending: false }).limit(30)))
+      else for (const f of fb.filter(f => f.id > mark('seenFb')).slice(0, 30))
         got.push({ at: f.created_at, fb: f.id, title: f.body, sub: f.type === '버그' ? '버그 제보' : `의견 (${f.type})` });
     }
     news = got.sort((a, b) => b.at < a.at ? -1 : 1);
@@ -564,7 +565,7 @@ $('mBug').onclick = () => {
       ok.disabled = true; msg.textContent = '보내는 중';
       try { await run(sb.from('feedback').insert({ type: '버그', name: me.nickname, body: own ? more : more ? `${c}: ${more}` : c })); d.close(); $('mMsg').textContent = '제보했습니다. 고맙습니다!'; scrollTo(0, 0); }
       catch (err) { msg.textContent = err.message; ok.disabled = false; }
-    } }, list, text, el('p', { className: 'note', textContent: '제보 내용은 의견 목록에 공개되고, 닉네임은 관리자에게만 보입니다.' }), msg, ok));
+    } }, list, text, el('p', { className: 'note', textContent: '제보 내용과 닉네임은 관리자만 볼 수 있습니다.' }), msg, ok));
   document.body.append(d); d.showModal();
 };
 $('mPosts').onclick = () => go('mine', 1);

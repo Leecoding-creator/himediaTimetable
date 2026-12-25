@@ -126,10 +126,6 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1
 #send:disabled{opacity:.5}
 .note{font-size:13px;color:var(--sub)}
 #msg{font-size:14px;min-height:21px}
-#list{margin-top:8px;border-top:1px solid var(--line)}
-#list div{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}
-#list small{display:block;color:var(--sub);font-size:13px}
-#list p{padding:14px 0;color:var(--sub);font-size:14px}
 /* 데스크톱: 왼쪽에 지금/다음 수업, 오른쪽에 하루 시간표 */
 @media(min-width:1000px){
   body{display:grid;grid-template-columns:400px 520px;justify-content:center;gap:72px;align-items:start;min-height:100dvh;padding:max(40px,calc((100dvh - 700px)/2)) 24px 88px}
@@ -191,11 +187,10 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1
     </fieldset>
     <textarea id="text" maxlength="300" required aria-label="의견" placeholder="고쳤으면 하는 점을 적어 주세요"></textarea>
     <input id="name" maxlength="20" autocomplete="off" aria-label="이름 (선택)" placeholder="이름 (선택)">
-    <p class="note">내용은 누구나 볼 수 있고, 이름은 관리자만 볼 수 있습니다. 남긴 뒤에는 직접 지울 수 없습니다.</p>
+    <p class="note">남긴 의견과 이름은 관리자만 볼 수 있습니다.</p>
     <button id="send">남기기</button>
     <p id="msg" role="status"></p>
   </form>
-  <div id="list"></div>
 </dialog>
 <script src="/config.js" defer></script>
 <script src="/schedule.js"></script>
@@ -327,30 +322,18 @@ $('ins').onclick = async () => {
 };
 $('insX').onclick = () => $('insDlg').close();
 
-// ===== 의견 =====
-const COLS = 'select=type,body,edited,created_at';   // 이름은 권한상 읽을 수 없다
-async function api(query, body) {
+// ===== 의견 ===== 남기기만 한다. 남긴 의견은 관리자만 볼 수 있다
+async function send(body) {
   const S = window.SUPABASE;
   if (!S?.url) throw new Error('의견 저장소가 아직 연결되지 않았습니다.');
-  let r, j;
+  let r, j = {};
   try {
-    r = await fetch(`${S.url}/rest/v1/feedback?${query}`, { method: body ? 'POST' : 'GET', headers: { apikey: S.key, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: body && JSON.stringify(body) });
-    j = await r.json();
+    r = await fetch(`${S.url}/rest/v1/feedback`, { method: 'POST', headers: { apikey: S.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+    if (!r.ok) j = await r.json().catch(() => ({}));
   } catch { throw new Error('연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
   if (!r.ok) throw new Error(String(j.message).includes('rate_limit') ? '의견이 몰리고 있습니다. 잠시 뒤 다시 남겨 주세요.' : '지금은 저장소에 연결할 수 없습니다. 잠시 뒤 다시 시도해 주세요.');
-  return j.map(c => ({ type: c.type, text: c.body, edited: c.edited, at: new Date(new Date(c.created_at).getTime() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') }));
 }
-function item(c) {
-  const d = document.createElement('div'), s = document.createElement('small');
-  s.textContent = `${c.type}, ${c.at}${c.edited ? ', 관리자가 수정함' : ''}`; d.append(s, c.text); return d;   // 텍스트로만 넣어 스크립트 실행 방지
-}
-function listNote(m) { const p = document.createElement('p'); p.textContent = m; $('list').replaceChildren(p); }
-async function loadList() {
-  listNote('불러오는 중');
-  try { const comments = await api(COLS + '&order=id.desc&limit=50'); comments.length ? $('list').replaceChildren(...comments.map(item)) : listNote('아직 의견이 없습니다.'); }
-  catch (e) { listNote(e.message); }
-}
-$('fb').onclick = () => { $('msg').textContent = ''; $('dlg').showModal(); loadList(); };
+$('fb').onclick = () => { $('msg').textContent = ''; $('dlg').showModal(); };
 $('dlgX').onclick = () => $('dlg').close();
 $('dlg').onclick = e => { if (e.target === $('dlg')) { const b = $('dlg').getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) $('dlg').close(); } };
 $('form').onsubmit = async e => {
@@ -358,9 +341,8 @@ $('form').onsubmit = async e => {
   const text = $('text').value.trim(); if (!text) return;
   $('send').disabled = true; $('msg').textContent = '저장하는 중';
   try {
-    const [comment] = await api(COLS, { type: new FormData($('form')).get('type'), body: text, name: $('name').value.trim() });
-    $('text').value = ''; $('msg').textContent = '저장했습니다.';
-    $('list').querySelector('p')?.remove(); $('list').prepend(item(comment));
+    await send({ type: new FormData($('form')).get('type'), body: text, name: $('name').value.trim() });
+    $('text').value = ''; $('msg').textContent = '전달했습니다. 고맙습니다!';
   } catch (err) { $('msg').textContent = err.message; }
   $('send').disabled = false;
 };
