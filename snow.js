@@ -90,14 +90,30 @@
     if (o.rs.length >= 3) return collapse(o, m);
     o.rs.push(Math.max(8, m.rs[0])); o.rs.sort((a, b) => b - a); o.pop = performance.now();   // 큰 것이 아래로 가게 쌓는다
   }
-  // 4단째를 올리면 버티지 못하고 무너진다: 눈덩이들이 흩어져 떨어지고, 떨어진 자리에 눈더미로 쌓인다
+  // 4단째를 올리면 버티지 못하고 무너진다: 튕겨 나가지 않고 걸쭉하게 주저앉으며 퍼져 뾰족한 눈더미가 된다
   function collapse(o, m) {
     let base = top(o.S, o.x) + o.rs[0] * .14; const side = Math.random() < .5 ? -1 : 1;
     [...o.rs, m.rs[0]].forEach((r, i) => {
-      const y = i < 3 ? base - r : m.y; base -= r * 1.62;
-      bits.push({ x: o.x, y, r, vx: side * (i % 2 ? -1 : 1) * (30 + i * 55 + Math.random() * 40), vy: -60 - i * 50, rot: 0, wait: i === 0 ? .12 : (3 - Math.min(3, i)) * .05 });
+      const y = i < 3 ? base - r : Math.min(m.y, base - r); base -= r * 1.62;
+      bits.push({ S: o.S, x: o.x, y, x0: o.x, y0: y, dx: side * (i % 2 ? -1 : 1) * r * (.25 + i * .22), r, t: 0, e: 0, D: .75 + i * .12, wait: (3 - i) * .05 + .02, area: Math.PI * r * r * .6, seed: i * 1.7 });
     });
+    o.S.flow = 3.5;
     men.splice(men.indexOf(o), 1);
+  }
+  function add(S, x, area, sp) {   // 넓이만큼의 눈을 x 둘레에 부어 올린다 (더미는 평소 한도보다 높이 솟을 수 있다)
+    const i = col(S, x); let sum = 0;
+    for (let j = -sp; j <= sp; j++) sum += .5 + .5 * Math.cos(Math.PI * j / (sp + 1));
+    for (let j = -sp; j <= sp; j++) { const k = i + j; if (k >= 0 && k < S.h.length) S.h[k] = Math.min(S.cap(k * STEP) * (S === bank ? 1.5 : 2.5), S.h[k] + area * (.5 + .5 * Math.cos(Math.PI * j / (sp + 1))) / (sum * STEP)); }
+  }
+  function flow(S, dt) {   // 가파른 곳의 눈이 천천히 옆으로 흘러내린다
+    if (!(S.flow > 0)) return; S.flow -= dt;
+    const h = S.h, n = h.length, lim = .8 * STEP, k = Math.min(.5, dt * 9);
+    for (let it = 0; it < 4; it++) for (let a = 0; a < n - 1; a++) {
+      const i = it % 2 ? n - 2 - a : a, d = h[i] - h[i + 1], ex = Math.abs(d) - lim;
+      if (ex > 0) { const mv = ex * k * Math.sign(d); h[i] -= mv; h[i + 1] += mv; }
+    }
+    for (let i = 1; i < n - 1; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -1.2) h[i] += c2 * Math.min(.3, dt * 5); }   // 뾰족한 꼭대기는 둥글게 누그러진다
+    if (S !== bank) for (let i = 0; i < n; i++) h[i] = Math.min(h[i], S.cap(i * STEP) * 2.5);
   }
   function settle(m, S) {
     m.S = S; m.air = false; m.vy = 0; m.pop = performance.now();
@@ -152,13 +168,15 @@
   addEventListener('selectstart', e => { if (drag) e.preventDefault(); });
 
   function physics(dt) {
-    // 무너진 눈덩이: 떨어져 닿으면 그 자리에 눈으로 쌓이고 사라진다
+    // 무너지는 눈덩이: 아래로 녹아내리듯 내려앉으면서 그만큼 눈더미가 차오른다
     for (const b of [...bits]) {
       if ((b.wait -= dt) > 0) continue;
-      b.vy += 1500 * dt; b.x = Math.max(b.r * .5, Math.min(W - b.r * .5, b.x + b.vx * dt)); b.y += b.vy * dt; b.rot += b.vx / b.r * dt;
-      const S = below(b.x, b.y - b.r);
-      if (b.y + b.r * .5 >= top(S, b.x)) { const sp = Math.max(2, Math.round(b.r * 1.3 / STEP)); pile(S, b.x, Math.PI * b.r * b.r * .55 / ((sp + 1) * STEP), sp, 1.6); bits.splice(bits.indexOf(b), 1); }
+      b.t += dt; const p = Math.min(1, b.t / b.D), e = p * p * (3 - 2 * p);
+      b.x = Math.max(4, Math.min(W - 4, b.x0 + b.dx * e)); b.y = b.y0 + (top(b.S, b.x) + b.r * .1 - b.y0) * e ** 1.4;
+      add(b.S, b.x, b.area * (e - b.e), Math.max(2, Math.round(b.r * (.7 + e * .5) / STEP))); b.e = e; b.p = p;
+      if (p >= 1) bits.splice(bits.indexOf(b), 1);
     }
+    for (const S of surfaces) if (S.on) flow(S, dt);
     for (const m of [...men]) {
       if (!m.S.on && !m.air) { m.air = true; m.S = bank; }                                  // 놓여 있던 네모가 사라졌다
       if (!m.air && m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; }     // 네모 끝에서 굴러떨어진다
@@ -171,14 +189,22 @@
   }
 
   // ── 그리기 ──
-  function ball(x, y, r, c, rot, q = g) {
-    const sh = q.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
-    sh.addColorStop(0, c.snow); sh.addColorStop(1, c.shade);
-    q.fillStyle = sh; q.beginPath(); q.arc(x, y, r, 0, 6.2832); q.fill();
-    q.strokeStyle = c.edge; q.lineWidth = 1; q.stroke();
-    if (rot !== undefined) {   // 굴러가는 게 보이도록 작은 눈 자국
-      q.fillStyle = c.edge;
-      for (const a of [0, 2.1, 4.2]) { q.beginPath(); q.arc(x + Math.cos(rot + a) * r * .55, y + Math.sin(rot + a) * r * .55, Math.max(.8, r * .07), 0, 6.2832); q.fill(); }
+  // 눈덩이: 손으로 뭉친 것처럼 살짝 울퉁불퉁하고, 딱딱한 테두리 없이 아래쪽에만 옅은 그늘이 진다
+  function blob(q, x, y, r, ph) {
+    q.beginPath();
+    for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.2832, rr = r * (1 + .035 * Math.sin(3 * a + ph) + .025 * Math.sin(5 * a - ph * 1.7) + .012 * Math.sin(9 * a + ph * 2.3)); q[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    q.closePath();
+  }
+  function ball(x, y, r, c, rot, q = g, plain) {
+    const ph = rot === undefined ? x * .013 + r : rot;
+    blob(q, x, y, r, ph);
+    const sh = q.createRadialGradient(x - r * .3, y - r * .45, r * .2, x, y + r * .1, r * 1.08);
+    sh.addColorStop(0, c.snow); sh.addColorStop(.62, c.snow); sh.addColorStop(1, c.shade);
+    q.fillStyle = sh; q.fill();
+    q.strokeStyle = c.edge; q.lineWidth = 1; q.globalAlpha *= .45; q.stroke(); q.globalAlpha /= .45;
+    if (rot !== undefined && !plain) {   // 굴러가는 게 보이도록 옅은 눈 주름
+      q.strokeStyle = c.shade; q.lineWidth = Math.max(1, r * .07); q.lineCap = 'round';
+      for (const a of [0, 2.1, 4.2]) { q.beginPath(); q.arc(x, y, r * .58, rot + a, rot + a + .55); q.stroke(); }
     }
   }
   function man(m, c, t) {
@@ -233,19 +259,20 @@
       for (let i = 0; i < n; i++) g.lineTo(i * STEP, H - S.h[i] * .5 - 16 - 9 * Math.sin(i * .031 + 1) - 5 * Math.sin(i * .083));
       g.lineTo(W, H); g.closePath(); g.fillStyle = c.back; g.fill();
     }
-    g.beginPath();
-    for (let i = 0; i < n; i++) g.lineTo(S.x0 + Math.min(S.w, i * STEP), y(i));
+    g.beginPath(); g.moveTo(S.x0, y(0));
+    for (let i = 1; i < n - 1; i++) g.quadraticCurveTo(S.x0 + Math.min(S.w, i * STEP), y(i), S.x0 + Math.min(S.w, (i + .5) * STEP), (y(i) + y(i + 1)) / 2);
+    g.lineTo(S.x0 + S.w, y(n - 1));
     for (let i = n - 1; i >= 0; i--) g.lineTo(S.x0 + Math.min(S.w, i * STEP), S === bank ? H : S.floor(Math.min(S.w, i * STEP)) + 3);   // 네모에서는 아래쪽이 테두리에 가려진다
     g.closePath();
     const cap = S === bank ? S.cap() : LCAP, fill = g.createLinearGradient(0, S.floor(S.w / 2) - cap, 0, S.floor(S.w / 2)); fill.addColorStop(0, c.snow); fill.addColorStop(1, c.shade);
-    g.fillStyle = fill; g.fill(); g.strokeStyle = c.edge; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = fill; g.fill(); g.strokeStyle = c.edge; g.lineWidth = 1; g.globalAlpha = .5; g.stroke(); g.globalAlpha = 1;
   }
   function draw(t) {
     requestAnimationFrame(draw);
     if (document.hidden) { last = t; return; }
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
-    const c = dark.matches ? { flake: 'rgba(255,255,255,.85)', snow: '#eef3f7', shade: '#b9c6d2', edge: '#8fa0b0', back: '#7f8f9f', twig: '#a58a6a', coal: '#1b2527' }
-      : { flake: 'rgba(124,152,184,.9)', snow: '#ffffff', shade: '#cfdcea', edge: '#9db2c8', back: '#cddae7', twig: '#7a5c3e', coal: '#1b2527' };
+    const c = dark.matches ? { flake: 'rgba(255,255,255,.85)', snow: '#f1f5f8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#a58a6a', coal: '#1b2527' }
+      : { flake: 'rgba(124,152,184,.9)', snow: '#ffffff', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#7a5c3e', coal: '#1b2527' };
     g.clearRect(0, 0, W, H); og.clearRect(0, 0, W, H);
     for (const L of ledges) measure(L);
     // 내리는 눈: 바람이 천천히 바뀌고, 눈송이마다 제 박자로 흔들리며 떨어진다
@@ -254,19 +281,21 @@
     // 마우스가 지나가면 둘레의 눈송이가 옆으로 밀려나고, 지나간 뒤에는 그 바람에 끌려 조금 따라온다
     let sp = 0;
     if (eye && eye.vx !== undefined) { const k = Math.exp(-dt * 5); eye.vx *= k; eye.vy *= k; sp = Math.min(1600, Math.hypot(eye.vx, eye.vy)); }
-    const RR = 120, kd = Math.exp(-dt * 1.5);
+    const RR = 150, kd = Math.exp(-dt * .85);
     for (const f of flakes) {
       if (sp > 30) {
         const dx = f.x - eye.x, dy = f.y - eye.y, d2 = dx * dx + dy * dy;
         if (d2 < RR * RR) {
           const d = Math.sqrt(d2) || 1, w = (1 - d / RR) ** 2 * (.5 + f.z * .7), nx = eye.vx / sp, ny = eye.vy / sp;
           const side = (dx * -ny + dy * nx) >= 0 ? 1 : -1;   // 지나가는 길의 어느 쪽에 있는지
-          f.ux = (f.ux || 0) + (-ny * side * sp * 1.5 + dx / d * sp * .9 + eye.vx * 1.1) * w * dt * 6;
-          f.uy = (f.uy || 0) + (nx * side * sp * 1.5 + dy / d * sp * .9 + eye.vy * 1.1) * w * dt * 6;
+          // 앞에 있던 눈은 살짝만 비켜나고, 지나간 뒤쪽의 눈은 커서를 향해 빨려들며 길게 따라온다
+          const behind = (dx * nx + dy * ny) < 0 ? 1 : 0, push = behind ? 0 : .45, pull = behind ? sp * 1.3 : 0;
+          f.ux = (f.ux || 0) + (-ny * side * sp * push + eye.vx * 2.4 - dx / d * pull) * w * dt * 6;
+          f.uy = (f.uy || 0) + (nx * side * sp * push + eye.vy * 2.4 - dy / d * pull) * w * dt * 6;
         }
       }
       if (f.ux || f.uy) {
-        const u = Math.hypot(f.ux, f.uy); if (u > 420) { f.ux *= 420 / u; f.uy *= 420 / u; }
+        const u = Math.hypot(f.ux, f.uy); if (u > 520) { f.ux *= 520 / u; f.uy *= 520 / u; }
         f.x += f.ux * dt; f.y += f.uy * dt; f.ux *= kd; f.uy *= kd; if (u < 1) f.ux = f.uy = 0;
       }
       f.ph += dt * f.sp; f.y += (f.vy + Math.sin(f.ph * .7) * 5) * dt; f.x += (wind * (.35 + f.z * .8) + Math.cos(f.ph) * f.sw) * dt;
@@ -279,7 +308,10 @@
     settleSnow(dt); physics(dt);
     heap(bank, c, true); for (const L of ledges) if (L.on) heap(L, c);
     for (const m of men) man(m, c, t);
-    for (const b of bits) ball(b.x, b.y, b.r, c, b.rot, og);
+    for (const b of bits) {   // 납작하게 퍼지며 눈더미 속으로 스며든다
+      const p = b.p || 0; og.save(); og.globalAlpha = 1 - Math.max(0, (p - .5) / .5) ** 1.5;
+      og.translate(b.x, b.y + b.r); og.scale(1 + p * .9, 1 - p * .72); og.translate(-b.x, -b.y - b.r); ball(b.x, b.y, b.r, c, b.seed, og, true); og.restore();
+    }
   }
   size(); addEventListener('resize', size); requestAnimationFrame(draw);
   window.__snow = { men, bits, bank, ledges, flakes };   // 점검용
