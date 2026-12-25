@@ -122,7 +122,7 @@
   const near = (m, o) => o !== m && !o.air && Math.abs(o.x - m.x) < Math.max(o.rs[0], m.rs[0]) * .95;
   const under = (m, S) => men.find(o => o.S === S && near(m, o));
   // x 위치에서 아래로 떨어질 때 가장 먼저 닿는 면
-  const below = (x, y) => ledges.find(L => within(L, x, 6) && y <= top(L, x) + 4) || bank;
+  const below = (x, y) => ledges.find(L => within(L, x, 6) && y <= L.floor(x - L.x0) + 4) || bank;   // 네모의 단단한 윗면보다 위에 있으면 그 네모 위
   function stack(m, o) {
     men.splice(men.indexOf(m), 1);
     if (o.rs.length >= 3) return collapse(o, m);
@@ -193,8 +193,20 @@
     const x = e.clientX, y = e.clientY;
     let m = pick(x, y);
     if (!m) { const S = snowAt(x, y); if (!S) return; m = { x, y, rs: [7], rot: 0, S, air: false, vy: 0, pop: 0 }; men.push(m); if (men.length > 8) men.shift(); }
-    m.by = undefined; m.h0 = undefined; drag = { m, x, y, id: e.pointerId }; men.splice(men.indexOf(m), 1); men.push(m);
+    m.by = undefined; m.h0 = undefined; m.roll = 0; m.rvx = 0; drag = { m, x, y, id: e.pointerId }; men.splice(men.indexOf(m), 1); men.push(m);
     document.documentElement.style.cursor = 'grabbing'; step(e);
+  }
+  // 눈 위에서 x까지 굴린다: 지나간 자리의 눈을 먹은 만큼 커진다
+  function roll(m, S, x, dx) {
+    if (m.S !== S || m.air) m.by = undefined;
+    m.S = S; m.air = false; m.x = x; m.rot += dx / m.rs[0];
+    // 눈덩이는 앞쪽 눈에 제 크기만큼만 파묻혀 굴러간다
+    const r0 = m.rs[0], lx = Math.max(0, Math.min(S.w, x - S.x0)), fl = S.floor(lx), ahead = top(S, x + Math.sign(dx) * (r0 + STEP));
+    let by = Math.min(fl - S.low, (dx || m.by === undefined ? ahead : m.by - r0 * .75) + r0 * .75);
+    if (m.by !== undefined) { const lim = Math.abs(dx) * 1.4 + 1.5; by = m.by + Math.max(-lim, Math.min(lim, by - m.by)); }   // 높낮이는 굴러간 만큼만 따라간다
+    m.by = by;
+    const area = carve(S, x - dx, x, r0, by); m.y = by - r0;
+    m.rs[0] = Math.min(S.maxR, Math.sqrt(m.rs[0] ** 2 + area * .3));
   }
   function step(e) {
     const m = drag.m, x = Math.max(8, Math.min(W - 8, e.clientX)), y = e.clientY, dx = x - drag.x;
@@ -202,16 +214,10 @@
     const S = below(x, y), gy = top(S, x);
     if (y > gy - m.rs[0] * 1.7 - 10) {
       // 눈 위에서 굴리는 중: 지나간 자리의 눈을 먹은 만큼 커진다
-      if (m.S !== S || m.air) m.by = undefined;
-      m.S = S; m.air = false; m.x = x; m.rot += dx / m.rs[0];
-      // 눈덩이는 앞쪽 눈에 제 크기만큼만 파묻혀 굴러간다
-      const r0 = m.rs[0], lx = Math.max(0, Math.min(S.w, x - S.x0)), fl = S.floor(lx), ahead = top(S, x + Math.sign(dx) * (r0 + STEP));
-      let by = Math.min(fl - S.low, (dx || m.by === undefined ? ahead : m.by - r0 * .75) + r0 * .75);
-      if (m.by !== undefined) { const lim = Math.abs(dx) * 1.4 + 1.5; by = m.by + Math.max(-lim, Math.min(lim, by - m.by)); }   // 높낮이는 굴러간 만큼만 따라간다
-      m.by = by;
-      const area = carve(S, x - dx, x, r0, by); m.y = by - r0;
-      m.rs[0] = Math.min(S.maxR, Math.sqrt(m.rs[0] ** 2 + area * .3));
-    } else { if (!m.air) { m.vx = 0; m.vy = 0; } m.air = true; m.by = undefined; m.tx = x; m.ty = y; }   // 들어 올림: 손을 살짝 늦게 따라온다
+      const now = performance.now(), gap = Math.max(8, now - (drag.t || now - 16)); drag.t = now;
+      m.rvx = (m.rvx || 0) * .55 + dx / gap * 1000 * .45;   // 굴리던 빠르기 (놓으면 이 기세로 더 굴러간다)
+      roll(m, S, x, dx);
+    } else { m.rvx = 0; if (!m.air) { m.vx = 0; m.vy = 0; } m.air = true; m.by = undefined; m.tx = x; m.ty = y; }   // 들어 올림: 손을 살짝 늦게 따라온다
   }
   function move(e) {
     if (e.pointerType === 'mouse') {
@@ -226,8 +232,9 @@
   function up(e) {
     if (!drag || e.pointerId !== drag.id) return;
     if (drag.tree) { drag = null; tree.hold = null; document.documentElement.style.cursor = ''; return; }
-    const m = drag.m; drag = null; document.documentElement.style.cursor = '';
-    if (!m.air) settle(m, m.S);   // 들고 있었으면 가던 기세대로 날아가 떨어지다가 닿는 곳에 놓인다
+    const m = drag.m, drag0 = drag; drag = null; document.documentElement.style.cursor = '';
+    if (!m.air && Math.abs(m.rvx || 0) > 90 && performance.now() - (drag0.t || 0) < 90) m.roll = Math.max(-900, Math.min(900, m.rvx));   // 굴리다 놓으면 그 기세로 더 굴러간다
+    else if (!m.air) settle(m, m.S);   // 들고 있었으면 가던 기세대로 날아가 떨어지다가 닿는 곳에 놓인다
     else { const v = Math.hypot(m.vx || 0, m.vy || 0), k = v > 1000 ? 1000 / v : 1; m.vx = (m.vx || 0) * k; m.vy = (m.vy || 0) * k; }
   }
   addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -271,6 +278,14 @@
           m.vx = (m.vx || 0) + ((m.tx - m.x) * 700 - (m.vx || 0) * 46) * dt; m.vy = (m.vy || 0) + ((m.ty - m.y) * 700 - (m.vy || 0) * 46) * dt;
           m.x += m.vx * dt; m.y += m.vy * dt; m.rot += m.vx / m.rs[0] * dt * .5;
         }
+        continue;
+      }
+      if (!m.air && m.roll) {   // 손을 떠나 혼자 굴러가는 중: 눈을 먹으며 점점 느려지다 멈춘다
+        const dx = m.roll * dt, x = Math.max(m.rs[0] * .6, Math.min(W - m.rs[0] * .6, m.x + dx));
+        if (men.some(o => o !== m && !o.air && o.S === m.S && Math.abs(o.x - x) < (o.rs[0] + m.rs[0]) * .9) || x !== m.x + dx) { m.roll = 0; settle(m, m.S); continue; }   // 다른 눈덩이나 화면 끝에 닿으면 멈춘다
+        roll(m, m.S, x, dx); m.roll *= Math.exp(-dt * (1.6 + m.rs[0] * .03));
+        if (m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; m.vx = m.roll; m.vy = 0; m.roll = 0; m.by = undefined; continue; }   // 네모 끝을 넘으면 그대로 날아 떨어진다
+        if (Math.abs(m.roll) < 28) { m.roll = 0; settle(m, m.S); }
         continue;
       }
       if (!m.air) { m.y = restY(m); continue; }
@@ -509,7 +524,7 @@
     }
     g.globalAlpha = 1;
     settleSnow(dt); physics(dt);
-    const front = m => m.air || drag?.m === m;
+    const front = m => m.air || drag?.m === m || m.roll;
     heap(bank, c, 'only');
     for (const m of men) if (!front(m)) man(m, c, t);
     heap(bank, c); for (const L of ledges) if (L.on) heap(L, c);
