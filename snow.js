@@ -88,6 +88,7 @@
   function stack(m, o) {
     men.splice(men.indexOf(m), 1);
     if (o.rs.length >= 3) return collapse(o, m);
+    o.prev = [...o.rs]; o.swap = performance.now();
     o.rs.push(Math.max(8, m.rs[0])); o.rs.sort((a, b) => b - a); o.pop = performance.now();   // 큰 것이 아래로 가게 쌓는다
   }
   // 4단째를 올리면 버티지 못하고 무너진다: 튕겨 나가지 않고 걸쭉하게 주저앉으며 퍼져 뾰족한 눈더미가 된다
@@ -266,7 +267,22 @@
     const gy = top(m.S, m.x), ys = []; let base = gy + m.rs[0] * .14;
     for (const r of m.rs) { ys.push(base - r); base -= r * 1.62; }
     g.save(); g.translate(m.x, gy); g.scale(pop, 2 - pop); g.translate(-m.x, -gy);
-    const body = m.rs[0], hr = m.rs.at(-1), hy = ys.at(-1), mid = m.rs.length === 3 ? 1 : 0, by = ys[mid], br = m.rs[mid];
+    m.rs.forEach((r, i) => {
+      ball(m.x, ys[i], r, c);
+      const up = m.rs[i + 1]; if (!up) return;
+      g.save(); blob(g, m.x, ys[i], r, m.x * .013 + r); g.clip();
+      const cy = ys[i + 1] + up * .8, sh = g.createRadialGradient(m.x, cy, up * .2, m.x, cy, up * 1.15);
+      sh.addColorStop(0, c.deep); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = sh; g.translate(m.x, cy); g.scale(1, .55); g.translate(-m.x, -cy); g.beginPath(); g.arc(m.x, cy, up * 1.15, 0, 6.2832); g.fill(); g.restore();
+    });
+    // 눈덩이를 올리면 얼굴과 팔이 예전 자리에서 스르르 사라지고 새 자리에 스르르 나타난다
+    const sw = m.swap ? t - m.swap : 1e9, passes = [];
+    if (sw < 260 && m.prev?.length > 1) passes.push([m.prev, 1 - sw / 260]);
+    passes.push([m.rs, Math.max(0, Math.min(1, (sw - 120) / 340))]);
+    for (const [F, al] of passes) {
+    const ys = []; { let b2 = gy + F[0] * .14; for (const r of F) { ys.push(b2 - r); b2 -= r * 1.62; } }
+    g.globalAlpha = al;
+    const body = F[0], hr = F.at(-1), hy = ys.at(-1), mid = F.length === 3 ? 1 : 0, by = ys[mid], br = F[mid];
     // 나뭇가지 팔
     g.strokeStyle = c.twig; g.lineWidth = Math.max(1.5, body * .07); g.lineCap = 'round';
     // 마우스가 가까이 오면 그쪽 팔을 들어 흔들고 몸도 살짝 기우뚱거리며 인사한다
@@ -283,16 +299,8 @@
       g.moveTo(len * .62, -len * .02); g.lineTo(len * .9, -len * .3);
       g.moveTo(len * .7, -len * .01); g.lineTo(len * 1.0, len * .24); g.stroke(); g.restore();
     }
-    m.rs.forEach((r, i) => {
-      ball(m.x, ys[i], r, c);
-      const up = m.rs[i + 1]; if (!up) return;
-      g.save(); blob(g, m.x, ys[i], r, m.x * .013 + r); g.clip();
-      const cy = ys[i + 1] + up * .8, sh = g.createRadialGradient(m.x, cy, up * .2, m.x, cy, up * 1.15);
-      sh.addColorStop(0, c.deep); sh.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = sh; g.translate(m.x, cy); g.scale(1, .55); g.translate(-m.x, -cy); g.beginPath(); g.arc(m.x, cy, up * 1.15, 0, 6.2832); g.fill(); g.restore();
-    });
     // 3단이 되면 목도리가 생긴다
-    if (m.rs.length === 3) {
+    if (F.length === 3) {
       const w = Math.max(3.5, hr * .42), ny = hy + hr * .78, sx = m.x + hr * .42;
       g.lineCap = 'round'; g.strokeStyle = '#c4443e'; g.lineWidth = w;   // 뒤쪽 자락
       g.beginPath(); g.moveTo(sx, ny); g.quadraticCurveTo(sx + hr * .28, ny + hr * .5, sx + hr * .12, ny + hr * 1.05); g.stroke();
@@ -318,6 +326,8 @@
     const nx = fx, ny = fy + hr * .13, tip = m.lx * hr * .42, nb = Math.max(1.6, hr * .1);
     g.fillStyle = g.strokeStyle = '#f2914e'; g.lineWidth = nb * .7; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(nx, ny - nb); g.lineTo(nx + tip, ny + nb * .5 + m.ly * hr * .08); g.lineTo(nx, ny + nb); g.closePath(); g.fill(); g.stroke();
+    }
+    g.globalAlpha = 1;
     g.restore();
   }
   function heap(S, c, back) {   // 한 면에 쌓인 눈
