@@ -341,15 +341,19 @@
     hi.addColorStop(0, 'rgba(255,255,255,0)'); hi.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = hi; q.fill();
   }
   // ── 크리스마스 트리 (데스크톱 왼쪽 아래) ── 눈이 조금씩 얹히고, 잡아 흔들거나 마우스가 스치면 세기만큼 털린다
-  const tree = { x: 172, ang: 0, v: 0, snow: .7, hold: null };
-  const treeOn = () => !phone && innerWidth >= 1000 && innerHeight >= 560;
-  const treeBase = () => H - 20;
-  const treeHit = (x, y) => { const by = treeBase(); return Math.abs(x - tree.x) < 48 * (1 - Math.max(0, by - 20 - y) / 150) + 6 && y < by && y > by - 136; };
+  const tree = { x: 172, ang: 0, v: 0, snow: .7, hold: null, planted: false, grow: 1, lit: 1, by: null };
+  const desk = () => !phone && innerWidth >= 1000 && innerHeight >= 560;
+  const treeOn = () => desk() || tree.planted;          // 폰에서는 누가 와서 심어 준 뒤에만 있다
+  const treeSc = () => desk() ? 1 : .6;                 // 폰의 트리는 작다
+  const treeBase = () => desk() || tree.by === null ? H - 20 : tree.by;
+  const treeHit = (x, y) => { const by = treeBase(), k = treeSc(); return Math.abs(x - tree.x) < (48 * (1 - Math.max(0, by - 20 * k - y) / (150 * k)) + 6) * k + 8 && y < by && y > by - 136 * k; };
   const TIERS = [[46, -16, -64, '#2c6a51'], [38, -44, -88, '#327559'], [29, -68, -108, '#388061'], [19, -90, -126, '#3e8b69']];   // 반폭, 밑단 y, 꼭대기 y, 색
   const BULBS = ['#f6c453', '#e8594e', '#62b0ea', '#f39a4a', '#f4f1e6'];
   function drawTree(c, t, dt) {
     if (!treeOn()) return;
-    const L0 = ledges[0]; tree.x = L0?.on ? Math.max(126, Math.min(L0.x0 - 60, 230)) : 150;   // 의견 버튼과 카드 사이 빈자리
+    const L0 = ledges[0]; if (desk()) tree.x = L0?.on ? Math.max(126, Math.min(L0.x0 - 60, 230)) : 150;   // 의견 버튼과 카드 사이 빈자리
+    const sc0 = treeSc(), lit = desk() ? 1 : tree.lit, gr = desk() ? 1 : tree.grow, sc = sc0 * (gr <= 0 ? 0 : gr < 1 ? 1 + 2.2 * (gr - 1) ** 3 + 1.2 * (gr - 1) ** 2 : 1);   // 심을 때는 쑥 솟았다가 살짝 넘치고 자리 잡는다
+    if (sc <= 0) return;
     const T = tree, by = treeBase(), q = og, prev = T.ang;
     if (T.hold !== null) { const want = Math.max(-.3, Math.min(.3, (T.hold - T.x) / 160)); T.ang += (want - T.ang) * Math.min(1, dt * 18); T.v = (T.ang - prev) / Math.max(dt, .004); }
     else {
@@ -362,12 +366,12 @@
     if (shake > .45 && T.snow > .02) {   // 흔들리는 세기만큼 눈이 털려 떨어진다
       const lose = Math.min(T.snow, shake * dt * .45); T.snow -= lose;
       let n = lose * 170; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
-      while (n-- > 0) { const u = Math.random(), hgt = 20 + u * 100, half = 44 * (1 - u * .82); fx.push({ type: 'puff', x: T.x + (Math.random() * 2 - 1) * half + hgt * Math.sin(T.ang), y: by - hgt, vx: T.v * 55 + (Math.random() - .5) * 50, vy: Math.random() * 40, g: 640, life: 0, max: .7 + Math.random() * .7, r: 1 + Math.random() * 2.2 }); }
+      while (n-- > 0) { const u = Math.random(), hgt = (20 + u * 100) * sc0, half = 44 * (1 - u * .82) * sc0; fx.push({ type: 'puff', x: T.x + (Math.random() * 2 - 1) * half + hgt * Math.sin(T.ang), y: by - hgt, vx: T.v * 55 + (Math.random() - .5) * 50, vy: Math.random() * 40, g: 640, life: 0, max: .7 + Math.random() * .7, r: 1 + Math.random() * 2.2 }); }
     }
     q.save(); q.beginPath(); q.moveTo(T.x - 90, 0);   // 눈 위로 나온 부분만 보인다
     for (let x = T.x - 90; x <= T.x + 90; x += STEP) q.lineTo(x, top(bank, x) + 2);
     q.lineTo(T.x + 90, 0); q.closePath(); q.clip();
-    q.translate(T.x, by); q.rotate(T.ang * .55);
+    q.translate(T.x, by); q.rotate(T.ang * .55); q.scale(sc, sc);
     q.fillStyle = c.dark ? '#6a5746' : '#6f5a47'; q.beginPath(); q.roundRect(-5, -24, 10, 26, 3); q.fill();
     const sa = Math.min(1, T.snow * 3);
     TIERS.forEach(([hw, b, tip, col], i) => {
@@ -387,14 +391,100 @@
       const n = 4 - (i > 1 ? 1 : 0) - (i > 2 ? 1 : 0);   // 전구: 천천히 반짝인다
       for (let j = 0; j < n; j++) {
         const u = n === 1 ? .5 : j / (n - 1), bx = hw * (-.62 + 1.24 * u) * .9, byy = b - 9 + Math.sin(u * Math.PI) * 5 - (i % 2 ? 3 : 0), a = .55 + .45 * Math.sin(t / 520 + i * 1.7 + j * 2.3), col2 = BULBS[(i * 2 + j) % BULBS.length];
-        q.fillStyle = col2; q.globalAlpha = a * .22; q.beginPath(); q.arc(bx, byy, 6, 0, 6.2832); q.fill();
-        q.globalAlpha = .65 + .35 * a; q.beginPath(); q.arc(bx, byy, 2.3, 0, 6.2832); q.fill(); q.globalAlpha = 1;
+        q.fillStyle = col2; q.globalAlpha = a * .22 * lit; q.beginPath(); q.arc(bx, byy, 6, 0, 6.2832); q.fill();
+        q.globalAlpha = (.65 + .35 * a) * (.25 + .75 * lit); q.beginPath(); q.arc(bx, byy, 2.3, 0, 6.2832); q.fill(); q.globalAlpha = 1;
       }
     });
     // 별
     const sy = -131, tw = .75 + .25 * Math.sin(t / 700);
-    q.fillStyle = '#f6c453'; q.globalAlpha = .22 * tw; q.beginPath(); q.arc(0, sy, 12, 0, 6.2832); q.fill(); q.globalAlpha = 1;
-    q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 3.4 : 7.5; q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, sy + Math.sin(a) * rr); } q.closePath(); q.fill();
+    q.fillStyle = '#f6c453'; q.globalAlpha = .22 * tw * lit; q.beginPath(); q.arc(0, sy, 12, 0, 6.2832); q.fill(); q.globalAlpha = 1;
+    q.globalAlpha = lit; q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = (i % 2 ? 3.4 : 7.5) * (.4 + .6 * lit); q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, sy + Math.sin(a) * rr); } q.closePath(); q.fill();
+    q.restore();
+  }
+  // ── 트리를 심어 주고 가는 손님 (폰에서 '다음 수업'을 누르면 한 번) ── 걷는 사람, 눈 위 제트스키, 순록 썰매 중 하나
+  let guest = null;
+  function callGuest() {
+    if (desk() || guest || tree.planted || W < 200) return;
+    const kind = ['walk', 'jet', 'sleigh'][Math.random() * 3 | 0];
+    tree.x = Math.round(W * .5); tree.grow = 0; tree.lit = 0; tree.snow = 0; tree.ang = 0; tree.v = 0;
+    guest = { kind, x: -90, y: top(bank, 0), st: 'in', t0: 0, v: 0, ph: 0,
+      speed: { walk: 78, jet: 250, sleigh: 165 }[kind], stop: tree.x - { walk: 22, jet: -42, sleigh: -52 }[kind], work: { walk: 1900, jet: 1300, sleigh: 1700 }[kind] };
+  }
+  document.getElementById('nx')?.addEventListener('click', callGuest);
+  const rr = (q, x, y, w, h, r) => { q.beginPath(); q.roundRect(x, y, w, h, r); q.fill(); };
+  const dot = (q, x, y, r) => { q.beginPath(); q.arc(x, y, r, 0, 6.2832); q.fill(); };
+  const ln = (q, ...p) => { q.beginPath(); q.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) q.lineTo(p[i], p[i + 1]); q.stroke(); };
+  const sprig = (q, x, y, a, k = 1) => { q.save(); q.translate(x, y); q.rotate(a); q.fillStyle = '#327559'; q.beginPath(); q.moveTo(0, -17 * k); q.lineTo(6.5 * k, 0); q.lineTo(-6.5 * k, 0); q.closePath(); q.fill(); q.fillStyle = '#6f5a47'; q.fillRect(-1, 0, 2, 4 * k); q.restore(); };   // 들고 온 작은 나무
+  function drawGuest(c, t, dt) {
+    const G = guest; if (!G) return;
+    const q = og, moving = G.st !== 'work';
+    // 움직임: 들어와서 자리 앞에 멈추고, 심고, 다시 떠난다
+    if (G.st === 'in') { G.v = Math.min(G.speed, Math.max(34, (G.stop - G.x) * 3.2)); G.x += G.v * dt; if (G.x >= G.stop - 1) { G.st = 'work'; G.t0 = t; G.v = 0; tree.planted = true; tree.by = top(bank, tree.x) + 7; } }
+    else if (G.st === 'work') {
+      const k = (t - G.t0) / G.work; tree.grow = Math.max(0, Math.min(1, (k - .22) / .45));
+      if (k > .2 && k < .3 && Math.random() < .5) puff(tree.x + (Math.random() - .5) * 16, tree.by - 6, 1);   // 눈을 헤치고 심는다
+      tree.lit = Math.max(0, Math.min(1, (k - .72) / .2));   // 다 심고 나면 전구가 켜진다
+      if (k >= 1) { G.st = 'out'; tree.grow = 1; tree.lit = 1; }
+    } else { G.v = Math.min(G.speed * 1.2, G.v + G.speed * 2.4 * dt); G.x += G.v * dt; if (G.x > W + 150) { guest = null; return; } }
+    G.ph += (moving ? G.v : 0) * dt;
+    G.y += (top(bank, G.x) - G.y) * Math.min(1, dt * 12);
+    if (G.kind !== 'walk' && moving && G.v > 60 && Math.random() < .5) fx.push({ type: 'puff', x: G.x - (G.kind === 'jet' ? 24 : 34), y: G.y - 2, vx: -G.v * .25 + (Math.random() - .5) * 40, vy: -30 - Math.random() * 70, life: 0, max: .35 + Math.random() * .35, r: 1 + Math.random() * 1.8 });   // 뒤로 날리는 눈
+    const has = G.st === 'in' || (G.st === 'work' && (t - G.t0) / G.work < .22), wk = G.st === 'work' ? Math.sin(Math.min(1, (t - G.t0) / G.work) * Math.PI) : 0;   // has: 아직 나무를 들고 있다, wk: 심느라 숙인 정도
+    q.save(); q.translate(G.x, G.y + 1); q.lineCap = q.lineJoin = 'round';
+    if (G.kind === 'walk') {
+      const sw = Math.sin(G.ph * .19), bob = moving ? Math.abs(Math.cos(G.ph * .19)) * 1.4 : 0;
+      q.strokeStyle = '#34465a'; q.lineWidth = 3.4; ln(q, -1, -15, -1 + sw * 6, 0); ln(q, 1, -15, 1 - sw * 6, 0);   // 다리
+      q.translate(0, -bob); q.translate(0, -15); q.rotate(wk * .5); q.translate(0, 15);
+      q.fillStyle = '#e3ad52'; rr(q, -6.5, -31, 13, 18, 5);   // 겉옷
+      q.strokeStyle = '#d2504a'; q.lineWidth = 3; ln(q, -5, -29.5, 5, -29.5); ln(q, -4, -29, -6, -23);   // 목도리
+      q.fillStyle = '#f0c9a6'; dot(q, 1, -35, 5.2);   // 얼굴
+      q.fillStyle = '#d2504a'; q.beginPath(); q.arc(1, -36.5, 5.6, Math.PI, 0); q.closePath(); q.fill(); q.fillStyle = '#f4f1e6'; dot(q, 1, -42.5, 2);   // 털모자
+      q.fillStyle = '#1b2527'; dot(q, 3.6, -35, .8);
+      if (has) sprig(q, 9, -21, .35);
+      q.strokeStyle = '#e3ad52'; q.lineWidth = 3.2; ln(q, 0, -27, has ? 8 : 6 + wk * 4, has ? -23 : -19 + wk * 6);   // 팔
+    } else if (G.kind === 'jet') {
+      const bob = moving ? Math.sin(G.ph * .07) * 1.2 : 0, tilt = moving ? -.06 - G.v / 5000 : 0;
+      q.translate(0, bob - 2); q.rotate(tilt);
+      if (has) sprig(q, -17, -11, -1.25, .95);   // 뒤에 싣고 온 나무
+      q.fillStyle = '#eef2f6'; q.beginPath(); q.moveTo(-27, -3); q.quadraticCurveTo(-28, -12, -16, -12); q.lineTo(8, -13); q.quadraticCurveTo(24, -13, 31, -7); q.quadraticCurveTo(20, 2, 4, 2); q.lineTo(-20, 2); q.quadraticCurveTo(-27, 2, -27, -3); q.fill();   // 선체
+      q.fillStyle = '#d2504a'; q.beginPath(); q.moveTo(-26, -4); q.lineTo(27, -6.5); q.quadraticCurveTo(22, -1, 12, -.5); q.lineTo(-24, -.5); q.closePath(); q.fill();   // 줄무늬
+      q.fillStyle = '#34465a'; rr(q, -12, -15.5, 15, 4.5, 2);   // 안장
+      q.strokeStyle = '#34465a'; q.lineWidth = 2.2; ln(q, 11, -13, 14, -21); ln(q, 12, -21, 17, -21);   // 손잡이
+      q.translate(-3, -15); q.rotate(.32 - wk * .25);
+      q.fillStyle = '#4f86c6'; rr(q, -6, -17, 12, 17, 5);   // 탄 사람
+      q.strokeStyle = '#4f86c6'; q.lineWidth = 3; ln(q, 2, -13, 12, -8);
+      q.fillStyle = '#f0c9a6'; dot(q, 1.5, -21, 5); q.fillStyle = '#f6c453'; q.beginPath(); q.arc(1.5, -22, 5.6, Math.PI * .95, Math.PI * .1); q.closePath(); q.fill();   // 헬멧
+      q.fillStyle = '#1b2527'; dot(q, 4.2, -20.4, .8);
+    } else {
+      const gal = Math.sin(G.ph * .13), bob = moving ? Math.abs(gal) * 2.2 : 0;
+      // 순록
+      q.save(); q.translate(46, -bob);
+      q.strokeStyle = '#7a5538'; q.lineWidth = 2.6; for (const [lx, s] of [[-8, 1], [-4, -1], [7, -1], [11, 1]]) ln(q, lx, -12, lx + (moving ? gal * 5 * s : 0), 0);   // 다리
+      q.fillStyle = '#9a6b45'; q.beginPath(); q.ellipse(1, -16, 13, 7, 0, 0, 6.2832); q.fill();   // 몸
+      q.beginPath(); q.moveTo(8, -19); q.lineTo(15, -30); q.lineTo(19, -27); q.lineTo(13, -14); q.closePath(); q.fill();   // 목
+      q.beginPath(); q.ellipse(19, -30, 6.2, 4.3, .25, 0, 6.2832); q.fill();   // 머리
+      q.fillStyle = '#f4f1e6'; dot(q, -12, -17, 2.4);   // 꼬리
+      q.strokeStyle = '#6f5a47'; q.lineWidth = 1.7; ln(q, 16, -33, 14, -42, 10, -45); ln(q, 14, -40, 18, -44); ln(q, 18, -34, 21, -41, 25, -43);   // 뿔
+      q.fillStyle = '#1b2527'; dot(q, 20.5, -31, .9); q.fillStyle = '#3b2a1e'; dot(q, 24.6, -28.6, 1.5);   // 눈, 코
+      q.strokeStyle = '#d2504a'; q.lineWidth = 2; ln(q, 9, -22, 13, -14);   // 목줄
+      q.restore();
+      q.strokeStyle = '#c9a15a'; q.lineWidth = 1.2; ln(q, 54, -19 - bob, 22, -17, 8, -22);   // 고삐
+      // 썰매
+      q.translate(-8, moving ? Math.sin(G.ph * .09) * .8 : 0);
+      if (has) sprig(q, -22, -17, -.5, 1.05);   // 뒤에 싣고 온 나무
+      q.strokeStyle = '#d9b25c'; q.lineWidth = 2.2; q.beginPath(); q.moveTo(-27, 0); q.lineTo(22, 0); q.quadraticCurveTo(31, 0, 30, -8); q.stroke(); ln(q, -18, 0, -18, -6); ln(q, 14, 0, 14, -6);   // 날
+      q.fillStyle = '#c94a40'; q.beginPath(); q.moveTo(-27, -22); q.quadraticCurveTo(-30, -6, -20, -5); q.lineTo(18, -5); q.quadraticCurveTo(27, -6, 27, -15); q.quadraticCurveTo(18, -14, 12, -12); q.lineTo(-14, -12); q.quadraticCurveTo(-22, -13, -27, -22); q.fill();   // 몸체
+      q.strokeStyle = '#d9b25c'; q.lineWidth = 1.4; ln(q, -24, -8, 22, -8);
+      q.translate(0, -12); q.rotate(wk * .22 - (wk ? .0 : 0));
+      q.fillStyle = '#c94a40'; rr(q, -8, -16, 16, 17, 7);   // 산타
+      q.fillStyle = '#f4f1e6'; rr(q, -8, -3.5, 16, 3.5, 1.5);
+      q.strokeStyle = '#c94a40'; q.lineWidth = 3.4; ln(q, 3, -11, 13, -7);
+      q.fillStyle = '#f0c9a6'; dot(q, 1.5, -19.5, 5);
+      q.fillStyle = '#f4f1e6'; q.beginPath(); q.arc(2.4, -18, 5.4, -.15, Math.PI * .95); q.closePath(); q.fill();   // 수염
+      q.fillStyle = '#c94a40'; q.beginPath(); q.moveTo(-4, -22); q.quadraticCurveTo(0, -31, -8, -29); q.quadraticCurveTo(4, -32, 7, -22); q.closePath(); q.fill();   // 모자
+      q.fillStyle = '#f4f1e6'; rr(q, -4.5, -24, 12, 3, 1.5); dot(q, -8.5, -28.5, 2.1);
+      q.fillStyle = '#1b2527'; dot(q, 4.2, -21, .8);
+    }
     q.restore();
   }
   function man(m, c, t) {
@@ -534,7 +624,7 @@
     for (const m of men) if (!front(m)) man(m, c, t);
     heap(bank, c); for (const L of ledges) if (L.on) heap(L, c);
     for (const m of men) if (front(m)) man(m, c, t);
-    drawTree(c, t, dt);
+    drawTree(c, t, dt); drawGuest(c, t, dt);
     for (const f of fx) {
       const a = Math.min(1, (f.max - f.life) / (f.type === 'puff' ? .3 : .45));
       if (f.type === 'puff') { og.globalAlpha = a * .9; og.fillStyle = c.snow; og.beginPath(); og.arc(f.x, f.y, f.r, 0, 6.2832); og.fill(); og.globalAlpha = 1; continue; }
