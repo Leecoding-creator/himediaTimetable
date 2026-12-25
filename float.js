@@ -14,7 +14,17 @@ body.live{background:#294b46;color:#fff}
 body.live.rest{background:#e4d8b4;color:#1b2527}
 body.live::after{content:'';position:fixed;inset:0 auto 0 0;width:var(--p,0%);background:#f3f5f6;opacity:.36;pointer-events:none}
 strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
-.r{justify-self:end;display:grid;grid-template-columns:auto auto;gap:0 .6em}.r b{text-align:right}`;
+.r{justify-self:end;display:grid;grid-template-columns:auto auto;gap:0 .6em}.r b{text-align:right}
+body{cursor:pointer}
+/* 화면을 찍을 때: 번쩍 하고, 아래에서 안내가 올라온다 */
+#fx{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2}
+#fx.go{animation:flash .45s ease-out}
+@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+body.snap #L,body.snap #R{animation:snap .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes snap{0%{transform:scale(.9)}100%{transform:none}}
+#st{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:.8em;padding:.35em .8em;background:#12191a;color:#fff;font-size:.85em;transform:translateY(105%);transition:transform .25s ease-out}
+#st.on{transform:none}
+#st button{font:inherit;color:#f5df2e;background:none;border:0;padding:0 .2em;cursor:pointer;text-decoration:underline}`;
 
   // 메인에서는 다음 수업 네모 전체가 스위치이고, 커뮤니티에서는 위쪽 아이콘이 스위치다
   const nx = document.getElementById('nx'), page = nx ? null : document.querySelector('#feed nav');
@@ -29,10 +39,13 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
 
   function fill(d) {
     const n = Schedule.now(), u = n.upcoming, mk = (t, x) => Object.assign(d.createElement(t), { textContent: x });
-    const left = mk('div', n.label), right = mk('div', ''); right.className = 'r';
-    left.append(mk('strong', n.big));
-    for (const [k, v] of n.live ? n.rows : u ? [['다음 수업', ''], [Schedule.label(u.date), Schedule.hm(u.s)]] : []) right.append(mk('span', k), mk('b', v));
-    d.body.className = n.live ? (n.rest ? 'live rest' : 'live') : ''; d.body.style.setProperty('--p', (n.part * 100).toFixed(1) + '%'); d.body.replaceChildren(left, right);
+    // 안내와 번쩍임(#st, #fx)을 건드리지 않게 왼쪽·오른쪽 칸의 내용만 바꾼다
+    let left = d.getElementById('L'), right = d.getElementById('R');
+    if (!left) { left = mk('div', ''); left.id = 'L'; right = mk('div', ''); right.id = 'R'; right.className = 'r'; const fx = mk('div', ''), st = mk('div', ''); fx.id = 'fx'; st.id = 'st'; st.setAttribute('role', 'status'); d.body.append(left, right, fx, st); }
+    const rows = [];
+    for (const [k, v] of n.live ? n.rows : u ? [['다음 수업', ''], [Schedule.label(u.date), Schedule.hm(u.s)]] : []) rows.push(mk('span', k), mk('b', v));
+    left.replaceChildren(n.label, mk('strong', n.big)); right.replaceChildren(...rows);
+    d.body.classList.toggle('live', n.live); d.body.classList.toggle('rest', n.live && n.rest); d.body.style.setProperty('--p', (n.part * 100).toFixed(1) + '%');
   }
   async function open() {
     let w; try { w = await documentPictureInPicture.requestWindow({ width: 340, height: 148, disallowReturnToOpener: true }); } catch (e) { console.error(e); return; }
@@ -41,14 +54,84 @@ strong{display:block;font-size:2em;line-height:1.2;letter-spacing:-.03em}
     add(d, CSS); d.title = '지금 수업'; d.documentElement.lang = 'ko';
     const beat = () => { fill(d); set('widgetAlive', Date.now()); };
     beat(); set('widget', 'on'); show();
+    d.body.title = '누르면 지금 화면을 찍어 내 모니터에 올립니다';
+    d.body.addEventListener('click', e => { if (!e.target.closest('button')) shot(w); });
     const timer = w.setInterval(beat, 1000);   // 이 창의 시계를 써야 원래 탭이 가려져도 멈추지 않는다
     w.addEventListener('pagehide', () => {
-      w.clearInterval(timer); set('widgetAlive', null);
+      w.clearInterval(timer); set('widgetAlive', null); stopShare();
       // 창의 X나 스위치로 끈 경우에만 "끔"으로 기억한다. 탭이 닫히거나 이동한 경우엔 이 줄이 실행되지 않아 "켬"이 남는다
       setTimeout(() => { if (!documentPictureInPicture.window) set('widget', null); show(); }, 300);
     });
   }
-  addEventListener('pagehide', () => { if (documentPictureInPicture.window) set('widgetAlive', null); });
+  // ── 위젯을 누르면 지금 화면을 찍어 커뮤니티의 내 모니터에 올린다 ──
+  // 처음 한 번만 어떤 화면을 찍을지 고르고, 위젯이 떠 있는 동안은 그 화면을 계속 쓴다
+  let stream = null, shooting = false, mine = null;
+  const stopShare = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
+  const signedIn = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch { return false; } };
+  async function db() {
+    if (typeof sb !== 'undefined' && sb) return sb;   // 커뮤니티 화면에서는 이미 있는 연결을 쓴다
+    if (!window.supabase) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/vendor/supabase-2.121.0.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    return mine ||= window.supabase.createClient(window.SUPABASE.url, window.SUPABASE.key, { auth: { flowType: 'pkce' } });
+  }
+  const call = async q => { const { data, error } = await q; if (error) throw error; return data; };
+  const jpeg = (src, max) => new Promise((ok, no) => {
+    const k = Math.min(1, max / Math.max(src.width, src.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    const next = q => c.toBlob(b => b && (b.size <= 2e6 || q <= .5) ? ok(b) : b ? next(q - .15) : no(new Error('empty')), 'image/jpeg', q); next(.8);
+  });
+  async function frame(w) {
+    const track = stream.getVideoTracks()[0];
+    if ('ImageCapture' in window) try { return await new ImageCapture(track).grabFrame(); } catch { /* 아래 방법으로 다시 */ }
+    const v = document.createElement('video'); v.muted = true; v.srcObject = stream; await v.play();
+    await new Promise(f => w.setTimeout(f, 200));
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); v.srcObject = null; return c;
+  }
+  function tell(w, text, undo) {
+    const st = w.document.getElementById('st'); if (!st) return;
+    st.replaceChildren(text); if (undo) { const b = w.document.createElement('button'); b.type = 'button'; b.textContent = '취소'; b.onclick = undo; st.append(b); }
+    st.classList.add('on'); w.clearTimeout(st.t); st.t = w.setTimeout(() => st.classList.remove('on'), undo ? 6000 : 3200);
+  }
+  async function shot(w) {
+    if (shooting) return;
+    if (!signedIn()) return tell(w, '커뮤니티에 로그인하면 내 모니터에 올릴 수 있어요');
+    shooting = true;
+    const d = w.document, path = `seat/${crypto.randomUUID()}.jpg`, small = path.replace('.jpg', '_t.jpg');
+    let c, up = [];
+    try {
+      const fresh = !stream;
+      if (fresh) {
+        try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'monitor' }, audio: false }); }
+        catch { tell(w, '화면을 골라야 찍을 수 있어요'); return; }
+        stream.getVideoTracks()[0].addEventListener('ended', () => { stream = null; });
+        await new Promise(f => w.setTimeout(f, 500));   // 화면 고르는 창이 사라질 때까지
+      }
+      const img = await frame(w);
+      // 찰칵
+      d.getElementById('fx').classList.remove('go'); d.body.classList.remove('snap'); void d.body.offsetWidth; d.getElementById('fx').classList.add('go'); d.body.classList.add('snap');
+      tell(w, '올리는 중');
+      const [big, thumb] = [await jpeg(img, 1600), await jpeg(img, 360)];
+      c = await db();
+      await call(c.storage.from('posts').upload(path, big, { contentType: 'image/jpeg' })); up.push(path);
+      await call(c.storage.from('posts').upload(small, thumb, { contentType: 'image/jpeg' })); up.push(small);
+      const res = await call(c.rpc('add_seat_pic', { file: path }));
+      if (res !== 'ok') throw new Error(res === 'full' ? '12장이 꽉 찼어요. 모니터에서 사진을 지워 주세요' : '연결된 자리가 없어요');
+      up = [];
+      const refresh = () => { if (typeof loadSeats === 'function') loadSeats(); };
+      refresh();
+      tell(w, '내 모니터에 올렸어요', async () => {
+        tell(w, '취소하는 중');
+        try {
+          const [row] = await call(c.from('seat_pics').select('id').eq('path', path));
+          await call(c.rpc('del_seat_pic', { pic: row.id })); await c.storage.from('posts').remove([path, small]);
+          refresh(); tell(w, '취소했어요');
+        } catch { tell(w, '취소하지 못했어요. 모니터에서 지워 주세요'); }
+      });
+    } catch (e) {
+      console.error(e); if (c && up.length) c.storage.from('posts').remove(up).catch(() => {});
+      tell(w, /꽉 찼|자리가 없/.test(e.message) ? e.message : '올리지 못했어요. 로그인과 연결을 확인해 주세요');
+    } finally { shooting = false; }
+  }
+  addEventListener('pagehide', () => { stopShare(); if (documentPictureInPicture.window) set('widgetAlive', null); });
   // 폰 폭에서는 네모가 탱글하게 움직이기만 한다
   const toggle = () => { if (innerWidth < 1000) return; documentPictureInPicture.window ? documentPictureInPicture.window.close() : open(); };
   (nx || btn).addEventListener('click', toggle);
