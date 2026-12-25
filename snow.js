@@ -46,10 +46,14 @@
       const k = Math.min(1, -v / 1400);
       for (let i = 0; i < n; i++) {
         if (L.h[i] < 1.5) continue;
-        const lose = L.h[i] * Math.min(.5, k * dt * 4); L.h[i] -= lose;
-        if (Math.random() < k * .2) fx.push({ type: 'puff', x: L.x0 + i * STEP + (Math.random() - .5) * 6, y: L.floor(i * STEP) - L.h[i] * Math.random(), vx: (Math.random() - .5) * 70, vy: 30 + Math.random() * 90 - v * .12, life: 0, max: .55 + Math.random() * .6, r: 1 + Math.random() * 2.6 });
+        const lose = L.h[i] * Math.min(.6, k * dt * 9); L.h[i] -= lose;
+        // 눈은 올라가던 기세대로 위로 튕겨 올랐다가 흩어지며 떨어진다
+        if (Math.random() < k * .45) fx.push({ type: 'puff', x: L.x0 + i * STEP + (Math.random() - .5) * 6, y: L.floor(i * STEP) - L.h[i] * Math.random(), vx: (Math.random() - .5) * 150, vy: Math.max(-620, v * (.7 + Math.random() * .55)), g: 1100, life: 0, max: .8 + Math.random() * .8, r: 1 + Math.random() * 3 });
       }
-      for (const m of men) if (m.S === L && !m.air && drag?.m !== m && k > .5 && m.rs.length === 1) { m.air = true; m.vy = -v * .15; }   // 눈덩이도 살짝 떠올랐다 내려앉는다
+      for (const m of [...men]) if (m.S === L && !m.air && drag?.m !== m && k > .4) {
+        if (m.rs.length === 1) { m.air = true; m.vy = v * .2; }   // 눈덩이는 튕겨 올랐다 내려앉고
+        else collapse(m);                                          // 눈사람은 흔들림을 못 버티고 무너진다
+      }
     }
     if (L.h.length !== n) { L.h = new Float32Array(n); for (let i = 0; i < n; i++) L.h[i] = Math.min(L.cap(i * STEP), 15 + 3 * Math.sin(i * .21) + 2 * Math.sin(i * .57 + 1)); }
   }
@@ -106,7 +110,7 @@
   function collapse(o, m) {
     // 눈사람 전체가 그 모양 그대로 한 덩어리 눈이 되고, 가파른 옆구리부터 흘러내리며 서로 합쳐져 눈더미로 주저앉는다
     const S = o.S, top0 = top(S, o.x); let base = top0 + o.rs[0] * .14;
-    for (const r of [...o.rs, m.rs[0]]) {
+    for (const r of m ? [...o.rs, m.rs[0]] : o.rs) {
       const cy = base - r; base -= r * 1.62;
       for (let k = col(S, o.x - r); k <= col(S, o.x + r); k++) {
         const dx = S.x0 + k * STEP - o.x; if (Math.abs(dx) >= r) continue;
@@ -207,7 +211,7 @@
     for (const S of surfaces) if (S.on) flow(S, dt);
     for (const f of [...fx]) {
       f.life += dt; if (f.life >= f.max) { fx.splice(fx.indexOf(f), 1); continue; }
-      if (f.type === 'puff') { f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= Math.exp(-dt * 2.5); continue; }
+      if (f.type === 'puff') { f.vy += (f.g || 520) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= Math.exp(-dt * 2.5); continue; }
       const gy = top(f.S, f.x) + f.sink;   // 눈 겉에 반쯤 묻힌 채로, 더미가 내려앉는 만큼 같이 내려간다
       f.x += f.vx * dt; f.vx *= Math.exp(-dt * 3); f.rot += f.vr * dt; f.vy += 700 * dt; f.y = Math.min(gy, f.y + f.vy * dt); if (f.y >= gy) f.vy = 0;
     }
