@@ -1,7 +1,7 @@
 // 눈 오는 계절(12월~2월)에만 켜지는 배경.
-// - 눈이 내려 화면 바닥과 '오늘 수업' 네모 위에 눈에 보이게 쌓인다
+// - 눈이 내리는 동안 화면 바닥과 '오늘 수업' 네모 위에 여기저기 조금씩 쌓여 간다
 // - 쌓인 눈을 누른 채 끌면 눈덩이가 굴러가며 그 자리의 눈을 먹고 커진다 (지나간 자리는 파인다)
-// - 눈덩이는 들어 올릴 수 있고, 다른 눈덩이 위에 놓으면 눈사람이 된다
+// - 눈덩이는 들어 올릴 수 있고, 다른 눈덩이 위에 놓으면 2단, 3단 눈사람이 된다. 4단째를 올리면 무너져 눈더미가 된다
 // 내용 뒤에 깔리고, 들어 올린 눈덩이만 내용 위에 보인다. "동작 줄이기"를 켠 기기에서는 꺼진다
 (() => {
   const month = new Date(Date.now() + 9 * 3600e3).getUTCMonth() + 1;
@@ -15,7 +15,7 @@
   document.body.prepend(cv); document.body.append(ov);
 
   const dark = matchMedia('(prefers-color-scheme:dark)'), phone = matchMedia('(pointer:coarse)').matches, STEP = 4;
-  let W = 0, H = 0, flakes = [], men = [], drag = null, last = 0, seed = 7;
+  let W = 0, H = 0, flakes = [], men = [], bits = [], drag = null, last = 0, seed = 7, wind = 0;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // ── 눈이 쌓이는 면: 바닥 하나와 네모 윗면들 ──
@@ -40,9 +40,17 @@
     if (L.h.length !== n) { L.h = new Float32Array(n); for (let i = 0; i < n; i++) L.h[i] = Math.min(L.cap(i * STEP), 9 + 3 * Math.sin(i * .21) + 2 * Math.sin(i * .57 + 1)); }
   }
   // 눈을 더한다 / 파낸다. 파낸 넓이(px²)를 돌려준다
-  function pile(S, x, amount, spread) {
+  function pile(S, x, amount, spread, over = 1) {
     const i = col(S, x);
-    for (let j = -spread; j <= spread; j++) { const k = i + j; if (k >= 0 && k < S.h.length) S.h[k] = Math.min(Math.max(S.h[k], S.cap(k * STEP)), S.h[k] + amount * (1 - Math.abs(j) / (spread + 1))); }
+    for (let j = -spread; j <= spread; j++) { const k = i + j; if (k >= 0 && k < S.h.length) S.h[k] = Math.min(Math.max(S.h[k], S.cap(k * STEP) * over), S.h[k] + amount * (.5 + .5 * Math.cos(Math.PI * j / (spread + 1)))); }
+  }
+  // 시간이 지나면서 여기저기 불규칙하게 쌓인다 (눈송이가 닿은 자리와는 상관없다)
+  function settleSnow(dt) {
+    for (const S of surfaces) {
+      if (!S.on) continue;
+      let n = S.w / 150 * dt * .8; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);   // 폭 150px마다 1초에 한 번이 조금 안 되게
+      while (n-- > 0) pile(S, S.x0 + Math.random() * S.w, .5 + Math.random() * 1.3, (S === bank ? 5 : 3) + (Math.random() * 9 | 0));
+    }
   }
   function carve(S, x, r, depth) {
     const i = col(S, x), n = Math.max(1, Math.round(r * .85 / STEP)); let area = 0;
@@ -65,24 +73,34 @@
   }
   function flake(anywhere) {
     const z = rnd();   // 0 멀리, 1 가까이
-    return { x: rnd() * W, y: anywhere ? rnd() * H : -6, r: .9 + z * 2.3, vy: 20 + z * 45, ph: rnd() * 6.28, sw: 8 + rnd() * 18, z };
+    const big = rnd() < .12;   // 가끔 크고 흐릿한 눈송이
+    return { x: rnd() * (W + 200) - 100, y: anywhere ? rnd() * H : -8, r: big ? 3 + rnd() * 2.2 : .8 + z * 1.9, vy: (big ? 26 : 16) + z * 34, ph: rnd() * 6.28, sw: 5 + rnd() * 16, sp: .5 + rnd() * 1.1, z, soft: big };
   }
 
   // ── 눈덩이 ── m: { x, y, rs: [아래부터 반지름], S: 놓인 면, air: 공중에 있는지, vy, rot, pop }
   const restY = m => top(m.S, m.x) - m.rs[0] * .86;
   const stackTop = o => top(o.S, o.x) + o.rs[0] * .14 - o.rs.reduce((s, r) => s + r * 1.62, 0);
   const near = (m, o) => o !== m && !o.air && Math.abs(o.x - m.x) < Math.max(o.rs[0], m.rs[0]) * .95;
-  const under = (m, S) => men.find(o => o.S === S && near(m, o) && o.rs.length < 3);
+  const under = (m, S) => men.find(o => o.S === S && near(m, o));
   // x 위치에서 아래로 떨어질 때 가장 먼저 닿는 면
   const below = (x, y) => ledges.find(L => within(L, x, 6) && y <= top(L, x) + 4) || bank;
-  function stack(m, o) {   // 큰 것이 아래로 가게 쌓는다
-    o.rs.push(Math.max(8, m.rs[0])); o.rs.sort((a, b) => b - a); o.pop = performance.now(); men.splice(men.indexOf(m), 1);
+  function stack(m, o) {
+    men.splice(men.indexOf(m), 1);
+    if (o.rs.length >= 3) return collapse(o, m);
+    o.rs.push(Math.max(8, m.rs[0])); o.rs.sort((a, b) => b - a); o.pop = performance.now();   // 큰 것이 아래로 가게 쌓는다
+  }
+  // 4단째를 올리면 버티지 못하고 무너진다: 눈덩이들이 흩어져 떨어지고, 떨어진 자리에 눈더미로 쌓인다
+  function collapse(o, m) {
+    let base = top(o.S, o.x) + o.rs[0] * .14; const side = Math.random() < .5 ? -1 : 1;
+    [...o.rs, m.rs[0]].forEach((r, i) => {
+      const y = i < 3 ? base - r : m.y; base -= r * 1.62;
+      bits.push({ x: o.x, y, r, vx: side * (i % 2 ? -1 : 1) * (30 + i * 55 + Math.random() * 40), vy: -60 - i * 50, rot: 0, wait: i === 0 ? .12 : (3 - Math.min(3, i)) * .05 });
+    });
+    men.splice(men.indexOf(o), 1);
   }
   function settle(m, S) {
     m.S = S; m.air = false; m.vy = 0; m.pop = performance.now();
     const o = under(m, S); if (o) return stack(m, o);
-    const full = men.find(o => o.S === S && near(m, o));   // 다 쌓은 눈사람 위에 놓으면 옆으로 굴러 내려온다
-    if (full) m.x = Math.max(8, Math.min(W - 8, full.x + (m.x < full.x ? -1 : 1) * (full.rs[0] + m.rs[0] + 6)));
     if (m.rs[0] < 8.5) men.splice(men.indexOf(m), 1);
   }
   const free = t => {   // 버튼이나 카드 위가 아니라 맨 배경일 때만
@@ -128,6 +146,13 @@
   addEventListener('selectstart', e => { if (drag) e.preventDefault(); });
 
   function physics(dt) {
+    // 무너진 눈덩이: 떨어져 닿으면 그 자리에 눈으로 쌓이고 사라진다
+    for (const b of [...bits]) {
+      if ((b.wait -= dt) > 0) continue;
+      b.vy += 1500 * dt; b.x = Math.max(b.r * .5, Math.min(W - b.r * .5, b.x + b.vx * dt)); b.y += b.vy * dt; b.rot += b.vx / b.r * dt;
+      const S = below(b.x, b.y - b.r);
+      if (b.y + b.r * .5 >= top(S, b.x)) { const sp = Math.max(2, Math.round(b.r * 1.3 / STEP)); pile(S, b.x, Math.PI * b.r * b.r * .55 / ((sp + 1) * STEP), sp, 1.6); bits.splice(bits.indexOf(b), 1); }
+    }
     for (const m of [...men]) {
       if (!m.S.on && !m.air) { m.air = true; m.S = bank; }                                  // 놓여 있던 네모가 사라졌다
       if (!m.air && m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; }     // 네모 끝에서 굴러떨어진다
@@ -199,20 +224,22 @@
       : { flake: 'rgba(124,152,184,.9)', snow: '#ffffff', shade: '#cfdcea', edge: '#9db2c8', back: '#cddae7', twig: '#7a5c3e', coal: '#1b2527' };
     g.clearRect(0, 0, W, H); og.clearRect(0, 0, W, H);
     for (const L of ledges) measure(L);
-    // 내리는 눈. 닿은 자리에 눈에 보일 만큼 쌓인다
+    // 내리는 눈: 바람이 천천히 바뀌고, 눈송이마다 제 박자로 흔들리며 떨어진다
+    wind = 14 * Math.sin(t / 7000) + 9 * Math.sin(t / 2900 + 1.7) + 5 * Math.sin(t / 1300 + .4);
     g.fillStyle = c.flake;
     for (const f of flakes) {
-      f.y += f.vy * dt; f.ph += dt * (.6 + f.z); const x = f.x + Math.sin(f.ph) * f.sw * .5;
-      const L = f.z > .25 && ledges.find(L => within(L, x, 4) && f.y >= top(L, x) && f.y <= top(L, x) + 14);
-      if (L) { pile(L, x, f.r * 1.1, 3); Object.assign(f, flake(false)); continue; }
-      if (f.y >= top(bank, x)) { if (f.z > .25) pile(bank, x, f.r * 1.4, 4); Object.assign(f, flake(false)); continue; }
-      g.globalAlpha = .45 + f.z * .55; g.beginPath(); g.arc(x, f.y, f.r, 0, 6.2832); g.fill();
+      f.ph += dt * f.sp; f.y += (f.vy + Math.sin(f.ph * .7) * 5) * dt; f.x += (wind * (.35 + f.z * .8) + Math.cos(f.ph) * f.sw) * dt;
+      if (f.x < -100) f.x += W + 200; else if (f.x > W + 100) f.x -= W + 200;
+      const L = f.z > .25 && ledges.find(L => within(L, f.x, 4) && f.y >= top(L, f.x) && f.y <= top(L, f.x) + 14);
+      if (L || f.y >= top(bank, f.x)) { Object.assign(f, flake(false)); continue; }
+      g.globalAlpha = f.soft ? .22 + f.z * .2 : .4 + f.z * .6; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.2832); g.fill();
     }
     g.globalAlpha = 1;
-    physics(dt);
+    settleSnow(dt); physics(dt);
     heap(bank, c, true); for (const L of ledges) if (L.on) heap(L, c);
     for (const m of men) man(m, c, t);
+    for (const b of bits) ball(b.x, b.y, b.r, c, b.rot, og);
   }
   size(); addEventListener('resize', size); requestAnimationFrame(draw);
-  window.__snow = { men, bank, ledges };   // 점검용
+  window.__snow = { men, bits, bank, ledges };   // 점검용
 })();
