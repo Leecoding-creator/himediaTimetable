@@ -224,12 +224,13 @@
     g.strokeStyle = c.twig; g.lineWidth = Math.max(1.5, body * .07); g.lineCap = 'round';
     // 마우스가 가까이 오면 그쪽 팔을 들어 흔들고 몸도 살짝 기우뚱거리며 인사한다
     const near = eye && drag?.m !== m && Math.hypot(eye.x - m.x, eye.y - (gy - (gy - hy) / 2)) < Math.max(150, (gy - hy) * 1.6);
-    m.hi = (m.hi || 0) + ((near ? 1 : 0) - (m.hi || 0)) * .1; if (m.hi < .004) m.hi = 0;
-    const hs = eye && eye.x < m.x ? -1 : 1;
+    m.hi = (m.hi || 0) + ((near ? 1 : 0) - (m.hi || 0)) * (near ? .08 : .035); if (m.hi < .004) m.hi = 0;
+    if (!m.hi) m.hs = 0; else if (!m.hs) m.hs = Math.random() < .5 ? -1 : 1;   // 인사를 시작할 때 어느 팔을 흔들지 아무렇게나 정하고, 다 내릴 때까지 그대로 둔다
+    const hs = m.hs;
     // 짧고 통통한 잔가지 팔: 몸 옆에서 비스듬히 올라가 끝이 Y자로 갈라진다. 인사할 때는 커서 쪽 팔만 살랑살랑
     g.lineJoin = 'round';
     for (const s of [-1, 1]) {
-      const a = s === hs ? m.hi * (.2 + .1 * Math.sin(t / 330)) : 0, len = Math.max(11, body * .62), w = Math.max(1.6, body * .065);
+      const a = s === hs ? m.hi * (.2 + .1 * Math.sin(t / 330)) : 0, len = Math.max(9, body * .46), w = Math.max(1.6, body * .065);
       g.save(); g.translate(m.x + s * br * .84, by - br * .08); g.rotate(-s * (.5 + a)); g.scale(s, 1);
       g.lineWidth = w; g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(len * .5, -len * .06, len, 0);
       g.moveTo(len * .62, -len * .02); g.lineTo(len * .9, -len * .3);
