@@ -434,6 +434,19 @@
     q.save(); q.translate(G.x, G.y + 1); q.scale(1.15, 1.15); q.lineCap = q.lineJoin = 'round';
     if (G.kind === 'walk') {
       const sw = Math.sin(G.ph * .19), bob = moving ? Math.abs(Math.cos(G.ph * .19)) * 1.4 : 0;
+      { // 뒤따라오는 꼬마: 종종걸음으로 따라오고, 나무를 심을 때는 신나서 폴짝거린다
+        const ks = Math.sin(G.ph * .33), hop = G.st === 'work' ? Math.abs(Math.sin(t / 140)) * 5 * Math.min(1, wk * 3) : moving ? Math.abs(Math.cos(G.ph * .33)) * 1.6 : 0, up = G.st === 'work' ? Math.min(1, wk * 3) : 0;
+        q.save(); q.translate(-19, -hop); q.scale(.64, .64);
+        q.strokeStyle = '#34465a'; q.lineWidth = 3.6; ln(q, -1, -14, -1 + ks * 5, -2); ln(q, 1, -14, 1 - ks * 5, -2);
+        q.strokeStyle = '#5b4636'; q.lineWidth = 4; ln(q, -1 + ks * 5, -1.5, 2 + ks * 5, -1.5); ln(q, 1 - ks * 5, -1.5, 4 - ks * 5, -1.5);
+        q.fillStyle = '#62b0ea'; rr(q, -7, -30, 14, 18, 6);
+        q.strokeStyle = '#62b0ea'; q.lineWidth = 3.6; ln(q, -3, -26, -7 - up * 2, -20 - up * 13); ln(q, 3, -26, 7 + up * 2 + ks * 2 * (1 - up), -20 - up * 13);   // 팔: 신나면 번쩍 든다
+        q.fillStyle = '#f6c453'; dot(q, -7 - up * 2, -20 - up * 13, 2.2); dot(q, 7 + up * 2 + ks * 2 * (1 - up), -20 - up * 13, 2.2);
+        q.strokeStyle = '#f6c453'; q.lineWidth = 3.2; ln(q, -5.5, -28.5, 5.5, -28.5);
+        q.fillStyle = '#f0c9a6'; dot(q, 1, -35, 6);
+        q.fillStyle = '#f4f1e6'; q.beginPath(); q.arc(1, -36.5, 6.4, Math.PI, 0); q.closePath(); q.fill(); q.fillStyle = '#d2504a'; dot(q, 1, -43.5, 2.4);
+        q.fillStyle = '#1b2527'; dot(q, 4, -35, 1);
+        q.restore(); }
       q.strokeStyle = '#34465a'; q.lineWidth = 3.4; ln(q, -1, -15, -1 + sw * 6, -2); ln(q, 1, -15, 1 - sw * 6, -2);   // 다리
       q.strokeStyle = '#5b4636'; q.lineWidth = 3.8; ln(q, -1 + sw * 6, -1.5, 1.8 + sw * 6, -1.5); ln(q, 1 - sw * 6, -1.5, 3.8 - sw * 6, -1.5);   // 장화
       q.translate(0, -bob); q.translate(0, -15); q.rotate(wk * .5); q.translate(0, 15);
@@ -450,15 +463,31 @@
     } else if (G.kind === 'jet') {
       const bob = moving ? Math.sin(G.ph * .07) * 1.2 : 0, tilt = moving ? -.06 - G.v / 5000 : 0;
       q.translate(0, bob - 2); q.rotate(tilt);
-      if (has) sprig(q, -17, -11, -1.25, .95);   // 뒤에 싣고 온 나무
-      q.fillStyle = '#eef2f6'; q.beginPath(); q.moveTo(-27, -3); q.quadraticCurveTo(-28, -12, -16, -12); q.lineTo(8, -13); q.quadraticCurveTo(24, -13, 31, -7); q.quadraticCurveTo(20, 2, 4, 2); q.lineTo(-20, 2); q.quadraticCurveTo(-27, 2, -27, -3); q.fill();   // 선체
-      q.fillStyle = '#d2504a'; q.beginPath(); q.moveTo(-26, -4); q.lineTo(27, -6.5); q.quadraticCurveTo(22, -1, 12, -.5); q.lineTo(-24, -.5); q.closePath(); q.fill();   // 줄무늬
-      q.fillStyle = '#34465a'; rr(q, -12, -15.5, 15, 4.5, 2);   // 안장
-      q.fillStyle = 'rgba(190,220,240,.55)'; q.beginPath(); q.moveTo(13, -13); q.quadraticCurveTo(17, -23, 22, -22); q.lineTo(24, -12.5); q.closePath(); q.fill();   // 바람막이
-      q.strokeStyle = '#34465a'; q.lineWidth = 2.2; ln(q, 11, -13, 14, -21); ln(q, 12, -21, 17, -21);   // 손잡이
-      q.translate(-3, -15); q.rotate(.32 - wk * .25);
+      if (has) sprig(q, -27, -11, -1.15, .95);   // 뒤에 싣고 온 나무
+      // 스노모빌: 뒤에는 무한궤도, 앞에는 스키
+      q.fillStyle = '#2b3640'; rr(q, -25, -7.5, 27, 8, 4); q.fillStyle = '#56636f'; for (const wx of [-20, -11.5, -3]) dot(q, wx, -3.5, 1.7);   // 궤도
+      q.strokeStyle = '#34465a'; q.lineWidth = 2.6; q.beginPath(); q.moveTo(9, .5); q.lineTo(29, .5); q.quadraticCurveTo(34, .5, 35, -4); q.stroke(); q.lineWidth = 2; ln(q, 21, 0, 18, -8);   // 스키와 버팀대
+      q.fillStyle = '#d2504a'; q.beginPath(); q.moveTo(-25, -9); q.quadraticCurveTo(-25, -13, -20, -13); q.lineTo(3, -13); q.quadraticCurveTo(7, -19.5, 12, -19.5); q.quadraticCurveTo(24, -17, 29, -10); q.quadraticCurveTo(29, -6.5, 24, -6.5); q.lineTo(-25, -6.5); q.closePath(); q.fill();   // 몸체
+      q.fillStyle = '#f4f1e6'; q.beginPath(); q.moveTo(4, -11.5); q.lineTo(25, -10); q.quadraticCurveTo(26, -8.5, 24, -8.5); q.lineTo(2, -8.5); q.closePath(); q.fill();   // 옆 줄무늬
+      q.fillStyle = '#34465a'; rr(q, -22, -16.5, 24, 4.5, 2.2);   // 안장
+      q.fillStyle = '#f6c453'; dot(q, 26.5, -11.5, 1.7);   // 전조등
+      q.fillStyle = 'rgba(190,220,240,.55)'; q.beginPath(); q.moveTo(10, -19.5); q.quadraticCurveTo(12, -28, 17, -27); q.lineTo(18, -18.5); q.closePath(); q.fill();   // 바람막이
+      q.strokeStyle = '#34465a'; q.lineWidth = 2.2; ln(q, 9, -19, 7, -24); ln(q, 5, -24, 9.5, -24);   // 손잡이
+      // 뒤에 앉은 강아지: 달리면 귀가 뒤로 날린다
+      { const fl = moving ? Math.min(1, G.v / 220) : 0, wag = Math.sin(t / 90) * (moving ? .3 : .8);
+        q.save(); q.translate(-16, -16.5);
+        q.strokeStyle = '#d9a25f'; q.lineWidth = 2.2; ln(q, -4.5, -3, -7.5 - wag * 2, -8 + Math.abs(wag) * 2);   // 꼬리
+        q.fillStyle = '#d9a25f'; q.beginPath(); q.ellipse(-.5, -4.5, 5, 5.2, 0, 0, 6.2832); q.fill();   // 몸
+        q.fillStyle = '#f4f1e6'; q.beginPath(); q.ellipse(1.5, -3.5, 2.6, 3.4, 0, 0, 6.2832); q.fill();   // 가슴
+        q.strokeStyle = '#d2504a'; q.lineWidth = 2; ln(q, -2.5, -8.5, 4, -8.5); ln(q, -2, -8.5, -5 - fl * 3, -7 - fl);   // 목도리
+        q.fillStyle = '#d9a25f'; dot(q, 2, -12, 4.4); q.beginPath(); q.ellipse(6, -11, 3, 2.3, 0, 0, 6.2832); q.fill();   // 머리, 주둥이
+        q.fillStyle = '#9a6b45'; q.beginPath(); q.ellipse(-1.5 - fl * 2.5, -13 - fl * 1.5, 2.2, 4, .5 + fl * .9, 0, 6.2832); q.fill();   // 귀
+        q.fillStyle = '#1b2527'; dot(q, 3.6, -13, .8); dot(q, 8.4, -11.6, 1);   // 눈, 코
+        if (!moving || fl > .7) { q.fillStyle = '#e8867a'; q.beginPath(); q.ellipse(6.5, -8.6, 1.1, 1.7, .2, 0, 6.2832); q.fill(); }   // 혀
+        q.restore(); }
+      q.translate(-2, -16); q.rotate(.3 - wk * .25);
       q.fillStyle = '#4f86c6'; rr(q, -6, -17, 12, 17, 5);   // 탄 사람
-      q.strokeStyle = '#4f86c6'; q.lineWidth = 3; ln(q, 2, -13, 12, -8);
+      q.strokeStyle = '#4f86c6'; q.lineWidth = 3; ln(q, 2, -13, 10, -11);
       q.strokeStyle = '#d2504a'; q.lineWidth = 2.6; ln(q, -1, -16.5, -8 - (moving ? G.v * .02 : 0), -17 + (moving ? Math.sin(G.ph * .2) * 2 : 5));   // 날리는 목도리
       q.fillStyle = '#f0c9a6'; dot(q, 1.5, -21, 5); q.fillStyle = '#f6c453'; q.beginPath(); q.arc(1.5, -22, 5.6, Math.PI * .95, Math.PI * .1); q.closePath(); q.fill();   // 헬멧
       q.fillStyle = '#1b2527'; dot(q, 4.2, -20.4, .8);
