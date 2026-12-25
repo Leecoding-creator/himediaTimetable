@@ -373,7 +373,7 @@
     q.restore();
   }
   function man(m, c, t) {
-    const k = m.pop ? Math.min(1, (t - m.pop) / 240) : 1, pop = 1 + Math.sin(k * Math.PI) * .03;   // 놓일 때 살짝 통통
+    const k = m.pop ? Math.min(1, (t - m.pop) / 300) : 1, pop = 1 + Math.sin(k * Math.PI) * .04;   // 놓일 때 살짝 통통
     if (m.rs.length === 1) {
       const held = drag?.m === m, o = held && !m.air ? under(m, m.S) : null, q = m.air ? og : g;
       const y = o ? stackTop(o) - m.rs[0] * .7 : m.y;   // 다른 눈덩이 위를 지나갈 때는 올라탄다
