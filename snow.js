@@ -11,7 +11,14 @@
   const layer = z => { const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = `position:fixed;inset:0;width:100%;height:100%;z-index:${z};pointer-events:none`; return c; };
   const cv = layer(-1), g = cv.getContext('2d'), ov = layer(50), og = ov.getContext('2d');   // ov: 들어 올린 눈덩이용
   // 배경색을 body에서 html로 옮겨야 그 사이에 깔린 눈이 보인다
-  document.documentElement.style.background = getComputedStyle(document.body).backgroundColor; document.body.style.background = 'transparent';
+  // 밝은 화면에서는 저녁부터 아침까지 배경이 옅은 푸른빛으로 천천히 바뀐다 (한국 시간 기준, 16:30~18:30에 물들고 06:30~08:00에 걷힌다)
+  document.head.append(Object.assign(document.createElement('style'), { textContent: 'html{background:color-mix(in srgb,var(--bg),#d3e1f2 calc(var(--dusk,0)*100%))}@media(prefers-color-scheme:dark){html{background:var(--bg)}}' }));
+  document.body.style.background = 'transparent';
+  const dusk = () => {
+    const d = new Date(Date.now() + 9 * 3600e3), h = d.getUTCHours() + d.getUTCMinutes() / 60, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    document.documentElement.style.setProperty('--dusk', (h >= 16.5 ? sm((h - 16.5) / 2) : h < 6.5 ? 1 : 1 - sm((h - 6.5) / 1.5)).toFixed(3));
+  };
+  dusk(); setInterval(dusk, 60000);
   document.body.prepend(cv); document.body.append(ov);
   // 네모 위에 눈사람이 설 자리가 있도록, 데스크톱에서는 화면을 조금 내린다 (폰은 원래 위쪽이 넉넉하다)
   if (document.querySelector('#open')) { const st = document.createElement('style'); st.textContent = '@media(min-width:1000px){body{padding-top:max(150px,calc((100dvh - 640px)/2))!important}}'; document.head.append(st); }
