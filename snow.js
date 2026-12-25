@@ -243,12 +243,12 @@
     const ph = rot === undefined ? x * .013 + r : rot;
     blob(q, x, y, r, ph);
     const sh = q.createRadialGradient(x - r * .3, y - r * .45, r * .2, x, y + r * .1, r * 1.08);
-    sh.addColorStop(0, c.snow); sh.addColorStop(.62, c.snow); sh.addColorStop(1, c.shade);
+    sh.addColorStop(0, c.snow); sh.addColorStop(.8, c.snow); sh.addColorStop(1, c.soft);
     q.fillStyle = sh; q.fill(); q.fillStyle = grain(q, c.dark); q.fill();
     const lo = q.createLinearGradient(0, y - r * .1, 0, y + r);   // 아래쪽 그늘
     lo.addColorStop(0, 'rgba(0,0,0,0)'); lo.addColorStop(1, c.deep); q.fillStyle = lo; q.fill();
     const hi = q.createRadialGradient(x - r * .32, y - r * .42, 0, x - r * .32, y - r * .42, r * .7);   // 위쪽에 부드러운 빛
-    hi.addColorStop(0, 'rgba(255,255,255,.55)'); hi.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = hi; q.fill();
+    hi.addColorStop(0, 'rgba(255,255,255,.18)'); hi.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = hi; q.fill();
     q.strokeStyle = c.edge; q.lineWidth = 1; q.globalAlpha *= c.rim; q.stroke(); q.globalAlpha /= c.rim;
     if (rot !== undefined && !plain) {   // 굴러가는 게 보이도록 옅은 눈 주름
       q.strokeStyle = c.shade; q.lineWidth = Math.max(1, r * .07); q.lineCap = 'round';
@@ -342,15 +342,15 @@
     g.lineTo(S.x0 + S.w, y(n - 1));
     for (let i = n - 1; i >= 0; i--) g.lineTo(S.x0 + Math.min(S.w, i * STEP), S === bank ? H : S.floor(Math.min(S.w, i * STEP)) + 3);   // 네모에서는 아래쪽이 테두리에 가려진다
     g.closePath();
-    const cap = S === bank ? S.cap() : LCAP, fill = g.createLinearGradient(0, S.floor(S.w / 2) - cap, 0, S.floor(S.w / 2)); fill.addColorStop(0, c.snow); fill.addColorStop(1, c.shade);
+    const cap = S === bank ? S.cap() : LCAP, fill = g.createLinearGradient(0, S.floor(S.w / 2) - cap, 0, S.floor(S.w / 2)); fill.addColorStop(0, c.snow); fill.addColorStop(1, c.soft);
     g.fillStyle = fill; g.fill(); g.fillStyle = grain(g, c.dark); g.fill(); g.strokeStyle = c.edge; g.lineWidth = 1; g.globalAlpha = c.rim * 1.3; g.stroke(); g.globalAlpha = 1;
   }
   function draw(t) {
     requestAnimationFrame(draw);
     if (document.hidden) { last = t; return; }
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
-    const c = dark.matches ? { dark: true, deep: 'rgba(92,112,134,.38)', rim: .12, flake: 'rgba(255,255,255,.85)', snow: '#f1f5f8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#8d7a66', coal: '#1b2527' }
-      : { deep: 'rgba(138,166,200,.34)', rim: .38, flake: 'rgba(124,152,184,.9)', snow: '#ffffff', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#6f5a47', coal: '#1b2527' };
+    const c = dark.matches ? { dark: true, deep: 'rgba(92,112,134,.13)', rim: .08, flake: 'rgba(255,255,255,.85)', snow: '#f1f4f7', soft: '#e0e6ec', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#8d7a66', coal: '#1b2527' }
+      : { deep: 'rgba(138,166,200,.14)', rim: .32, flake: 'rgba(124,152,184,.9)', snow: '#ffffff', soft: '#ecf1f7', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#6f5a47', coal: '#1b2527' };
     g.clearRect(0, 0, W, H); og.clearRect(0, 0, W, H);
     for (const L of ledges) measure(L);
     // 내리는 눈: 바람이 천천히 바뀌고, 눈송이마다 제 박자로 흔들리며 떨어진다
