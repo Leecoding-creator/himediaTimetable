@@ -6,8 +6,7 @@
   if (!('documentPictureInPicture' in window) || top !== self || !(document.getElementById('nx') || document.querySelector('#feed nav'))) return;
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11V6.500A2.500 2.500 0 0 0 17.500 4h-11A2.500 2.500 0 0 0 4 6.500v9A2.500 2.500 0 0 0 6.500 18H10"/><rect x="13" y="14" width="8" height="6" rx="1.500"/></svg>';
   const add = (doc, css) => { const s = doc.createElement('style'); s.textContent = css; doc.head.append(s); };
-  add(document, `.pop{display:none!important}
-@media(min-width:1000px){.pop.ico{display:inline-flex!important}.pop[aria-pressed=true]{color:var(--accent)!important;font-weight:700}}`);
+  add(document, `.pop[aria-pressed=true]{color:var(--accent)!important;font-weight:700}`);
   const CSS = `*{box-sizing:border-box;margin:0}html,body{height:100%}
 body{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f3f5f6;color:#1b2527;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 4vw;padding:0 6vw;overflow:hidden;font-size:clamp(8px,min(4.1vw,17vh),30px);line-height:1.45;white-space:nowrap}
 body.live{background:#294b46;color:#fff}
@@ -132,14 +131,14 @@ body.snap #L,body.snap #R{animation:snap .4s cubic-bezier(.3,1.6,.5,1)}
     } finally { shooting = false; }
   }
   addEventListener('pagehide', () => { stopShare(); if (documentPictureInPicture.window) set('widgetAlive', null); });
-  // 폰 폭에서는 네모가 탱글하게 움직이기만 한다
-  const toggle = () => { if (innerWidth < 1000) return; documentPictureInPicture.window ? documentPictureInPicture.window.close() : open(); };
+  // 이 기능이 있는 브라우저는 데스크톱뿐이라, 창을 좁게 줄여 놓았어도 켜고 끌 수 있다
+  const toggle = () => { documentPictureInPicture.window ? documentPictureInPicture.window.close() : open(); };
   (nx || btn).addEventListener('click', toggle);
   // 켜 둔 사람이 다시 들어오면 첫 클릭에 띄운다 (다른 탭이 이미 띄우고 있으면 건너뛴다)
   if (get('widget') === 'on') document.addEventListener('click', function first(e) {
     if (e.target.closest?.('a[href]') || Date.now() - (+get('widgetAlive') || 0) < 5000) return;
     document.removeEventListener('click', first);
-    if ((nx || btn).contains(e.target) || documentPictureInPicture.window || innerWidth < 1000 || get('widget') !== 'on') return;
+    if ((nx || btn).contains(e.target) || documentPictureInPicture.window || get('widget') !== 'on') return;
     open();
   });
   if (page) { const bell = page.querySelector('#bell'); bell ? bell.after(btn) : page.prepend(btn); }   // 메인에서는 안내 문구 없이 네모를 누르면 켜지고 꺼진다
