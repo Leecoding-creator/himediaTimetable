@@ -66,7 +66,7 @@
   function settleSnow(dt) {
     for (const S of surfaces) {
       if (!S.on) continue;
-      let n = S.w / 150 * dt * .8; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);   // 폭 150px마다 1초에 한 번이 조금 안 되게
+      let n = S.w / 150 * dt * .22; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);   // 폭 150px마다 1초에 한 번이 조금 안 되게
       while (n-- > 0) pile(S, S.x0 + Math.random() * S.w, .5 + Math.random() * 1.3, (S === bank ? 5 : 3) + (Math.random() * 9 | 0));
     }
   }
@@ -98,8 +98,9 @@
   }
 
   // ── 눈덩이 ── m: { x, y, rs: [아래부터 반지름], S: 놓인 면, air: 공중에 있는지, vy, rot, pop }
-  const restY = m => top(m.S, m.x) - m.rs[0] * .86;
-  const stackTop = o => top(o.S, o.x) + o.rs[0] * .14 - o.rs.reduce((s, r) => s + r * 1.62, 0);
+  const gnd = m => { const t0 = top(m.S, m.x); return m.h0 === undefined ? t0 : Math.max(t0, m.S.floor(Math.max(0, Math.min(m.S.w, m.x - m.S.x0))) - m.h0); };   // 놓였을 때의 눈 높이. 눈이 깎이면 따라 내려간다
+  const restY = m => gnd(m) - m.rs[0] * .86;
+  const stackTop = o => gnd(o) + o.rs[0] * .14 - o.rs.reduce((s, r) => s + r * 1.62, 0);
   const near = (m, o) => o !== m && !o.air && Math.abs(o.x - m.x) < Math.max(o.rs[0], m.rs[0]) * .95;
   const under = (m, S) => men.find(o => o.S === S && near(m, o));
   // x 위치에서 아래로 떨어질 때 가장 먼저 닿는 면
@@ -152,7 +153,7 @@
     if (S !== bank) for (let i = 0; i < n; i++) h[i] = Math.min(h[i], S.cap(i * STEP) * 6);   // 모서리 밖으로는 넘치지 않는다
   }
   function settle(m, S) {
-    m.S = S; m.air = false; m.vy = 0; m.vx = 0; m.pop = performance.now();
+    m.S = S; m.air = false; m.vy = 0; m.vx = 0; m.pop = performance.now(); m.h0 = S.h[col(S, m.x)];
     const o = under(m, S); if (o) return stack(m, o);
     if (m.rs[0] < 8.5) men.splice(men.indexOf(m), 1);
   }
@@ -174,7 +175,7 @@
     const x = e.clientX, y = e.clientY;
     let m = pick(x, y);
     if (!m) { const S = snowAt(x, y); if (!S) return; m = { x, y, rs: [7], rot: 0, S, air: false, vy: 0, pop: 0 }; men.push(m); if (men.length > 8) men.shift(); }
-    m.by = undefined; drag = { m, x, y, id: e.pointerId }; men.splice(men.indexOf(m), 1); men.push(m);
+    m.by = undefined; m.h0 = undefined; drag = { m, x, y, id: e.pointerId }; men.splice(men.indexOf(m), 1); men.push(m);
     document.documentElement.style.cursor = 'grabbing'; step(e);
   }
   function step(e) {
@@ -226,6 +227,17 @@
     }
     for (const S of surfaces) if (S.on) flow(S, dt);
     const es = eye && eye.vx !== undefined ? Math.hypot(eye.vx, eye.vy) : 0;
+    if (es > 140 && !drag && performance.now() - eye.t < 120) {   // 마우스가 눈 겉을 스치면 그 세기만큼 눈이 털려 날린다
+      const S = ledges.find(L => within(L, eye.x) && eye.y > top(L, eye.x) - 10 && eye.y < L.floor(eye.x - L.x0) + 4) || (eye.y > top(bank, eye.x) - 10 ? bank : null);
+      if (S) {
+        const k = Math.min(1, es / 1200), a = col(S, eye.x - 9), b = col(S, eye.x + 9);
+        for (let i = a; i <= b; i++) {
+          const fl = S.floor(Math.min(S.w, i * STEP)), reach = Math.max(S.low, fl - eye.y - 4), over = S.h[i] - reach; if (over <= 0) continue;   // 마우스가 닿은 높이 위쪽의 눈만
+          const lose = Math.min(over, 2 + over * k * dt * 14); S.h[i] -= lose;
+          if (Math.random() < .25 + k * .5) fx.push({ type: 'puff', x: S.x0 + i * STEP, y: fl - S.h[i] - Math.random() * lose, vx: eye.vx * (.15 + Math.random() * .25) + (Math.random() - .5) * 40, vy: -30 - Math.random() * 90 + eye.vy * .2, life: 0, max: .5 + Math.random() * .5, r: .9 + Math.random() * 2 });
+        }
+      }
+    }
     for (const f of [...fx]) {
       f.life += dt; if (f.life >= f.max) { fx.splice(fx.indexOf(f), 1); continue; }
       if (f.type === 'puff' && es > 80) { const dx = f.x - eye.x, dy = f.y - eye.y, d2 = dx * dx + dy * dy; if (d2 < 8100) { const w = (1 - Math.sqrt(d2) / 90) * dt * 7; f.vx += eye.vx * w; f.vy += eye.vy * w; } }
@@ -293,7 +305,7 @@
   // ── 크리스마스 트리 (데스크톱 왼쪽 아래) ── 눈이 조금씩 얹히고, 잡아 흔들거나 마우스가 스치면 세기만큼 털린다
   const tree = { x: 172, ang: 0, v: 0, snow: .7, hold: null };
   const treeOn = () => !phone && innerWidth >= 1000 && innerHeight >= 560;
-  const treeBase = () => top(bank, tree.x) + 6;
+  const treeBase = () => H - 20;
   const treeHit = (x, y) => { const by = treeBase(); return Math.abs(x - tree.x) < 48 * (1 - Math.max(0, by - 20 - y) / 150) + 6 && y < by && y > by - 136; };
   const TIERS = [[46, -16, -64, '#2c6a51'], [38, -44, -88, '#327559'], [29, -68, -108, '#388061'], [19, -90, -126, '#3e8b69']];   // 반폭, 밑단 y, 꼭대기 y, 색
   const BULBS = ['#f6c453', '#e8594e', '#62b0ea', '#f39a4a', '#f4f1e6'];
@@ -314,7 +326,10 @@
       let n = lose * 170; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
       while (n-- > 0) { const u = Math.random(), hgt = 20 + u * 100, half = 44 * (1 - u * .82); fx.push({ type: 'puff', x: T.x + (Math.random() * 2 - 1) * half + hgt * Math.sin(T.ang), y: by - hgt, vx: T.v * 55 + (Math.random() - .5) * 50, vy: Math.random() * 40, g: 640, life: 0, max: .7 + Math.random() * .7, r: 1 + Math.random() * 2.2 }); }
     }
-    q.save(); q.translate(T.x, by); q.rotate(T.ang * .55);
+    q.save(); q.beginPath(); q.moveTo(T.x - 90, 0);   // 눈 위로 나온 부분만 보인다
+    for (let x = T.x - 90; x <= T.x + 90; x += STEP) q.lineTo(x, top(bank, x) + 2);
+    q.lineTo(T.x + 90, 0); q.closePath(); q.clip();
+    q.translate(T.x, by); q.rotate(T.ang * .55);
     q.fillStyle = c.dark ? '#6a5746' : '#6f5a47'; q.beginPath(); q.roundRect(-5, -24, 10, 26, 3); q.fill();
     const sa = Math.min(1, T.snow * 3);
     TIERS.forEach(([hw, b, tip, col], i) => {
@@ -343,7 +358,6 @@
     q.fillStyle = '#f6c453'; q.globalAlpha = .22 * tw; q.beginPath(); q.arc(0, sy, 12, 0, 6.2832); q.fill(); q.globalAlpha = 1;
     q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 3.4 : 7.5; q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, sy + Math.sin(a) * rr); } q.closePath(); q.fill();
     q.restore();
-    q.fillStyle = c.snow; q.beginPath(); q.ellipse(T.x, by + 2, 21, 6.5, 0, 0, 6.2832); q.fill();   // 밑동을 덮은 눈
   }
   function man(m, c, t) {
     const k = m.pop ? Math.min(1, (t - m.pop) / 380) : 1, pop = 1 + Math.sin(k * Math.PI) * .12;   // 놓일 때 살짝 통통
@@ -351,12 +365,12 @@
       const held = drag?.m === m, o = held && !m.air ? under(m, m.S) : null, q = m.air ? og : g;
       const y = o ? stackTop(o) - m.rs[0] * .7 : m.y;   // 다른 눈덩이 위를 지나갈 때는 올라탄다
       if (held || m.air) m.y = y;
-      const gy = m.air ? y + m.rs[0] : top(m.S, m.x);
+      const gy = m.air ? y + m.rs[0] : gnd(m);
       q.save(); q.translate(m.x, gy); q.scale(pop, 2 - pop); q.translate(-m.x, -gy);
       if (m.air) { const v = Math.hypot(m.vx || 0, m.vy || 0), k = 1 + Math.min(.16, v / 4500), a = Math.atan2(m.vy || 0, m.vx || 0); q.translate(m.x, y); q.rotate(a); q.scale(k, 1 / k); q.rotate(-a); q.translate(-m.x, -y); }
       ball(m.x, y, m.rs[0], c, m.rot, q); q.restore(); return;
     }
-    const gy = top(m.S, m.x), ys = []; let base = gy + m.rs[0] * .14;
+    const gy = gnd(m), ys = []; let base = gy + m.rs[0] * .14;
     for (const r of m.rs) { ys.push(base - r); base -= r * 1.62; }
     g.save(); g.translate(m.x, gy); g.scale(pop, 2 - pop); g.translate(-m.x, -gy);
     m.rs.forEach((r, i) => {
@@ -427,6 +441,7 @@
       g.beginPath(); g.moveTo(0, H);
       for (let i = 0; i < n; i++) g.lineTo(i * STEP, H - S.h[i] * .5 - 16 - 9 * Math.sin(i * .031 + 1) - 5 * Math.sin(i * .083));
       g.lineTo(W, H); g.closePath(); g.fillStyle = c.back; g.fill();
+      if (back === 'only') return;
     }
     g.beginPath(); g.moveTo(S.x0, y(0));
     for (let i = 1; i < n - 1; i++) g.quadraticCurveTo(S.x0 + Math.min(S.w, i * STEP), y(i), S.x0 + Math.min(S.w, (i + .5) * STEP), (y(i) + y(i + 1)) / 2);
@@ -476,8 +491,11 @@
     }
     g.globalAlpha = 1;
     settleSnow(dt); physics(dt);
-    heap(bank, c, true); for (const L of ledges) if (L.on) heap(L, c);
-    for (const m of men) man(m, c, t);
+    const front = m => m.air || drag?.m === m;
+    heap(bank, c, 'only');
+    for (const m of men) if (!front(m)) man(m, c, t);
+    heap(bank, c); for (const L of ledges) if (L.on) heap(L, c);
+    for (const m of men) if (front(m)) man(m, c, t);
     drawTree(c, t, dt);
     for (const f of fx) {
       const a = Math.min(1, (f.max - f.life) / (f.type === 'puff' ? .3 : .45));
