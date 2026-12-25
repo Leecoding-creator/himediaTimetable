@@ -249,8 +249,8 @@
     q.beginPath();
     for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.2832, rr = r * (1 + .028 * Math.sin(3 * a + ph) + .018 * Math.sin(4 * a - ph * 1.7) + .008 * Math.sin(7 * a + ph * 2.3)); q[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
     q.closePath();
-    for (let i = 0; i < 16; i++) {   // 가장자리에 보슬보슬 붙은 눈 알갱이
-      const a = i * .393 + ph, rr = r * (.965 + .035 * Math.sin(i * 12.9)), cr = Math.max(.7, r * (.045 + .03 * Math.sin(i * 7.3)));
+    for (let i = 0; i < 11; i++) {   // 윤곽이 아주 살짝 오돌토돌하도록, 안쪽에 묻힌 알갱이가 끝만 조금 나온다
+      const a = i * .571 + ph, cr = Math.max(1, r * (.1 + .04 * Math.sin(i * 7.3))), rr = r * 1.012 - cr * .82;
       q.moveTo(x + Math.cos(a) * rr + cr, y + Math.sin(a) * rr); q.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, cr, 0, 6.2832);
     }
   }
@@ -354,8 +354,8 @@
     for (let i = n - 1; i >= 0; i--) g.lineTo(S.x0 + Math.min(S.w, i * STEP), S === bank ? H : S.floor(Math.min(S.w, i * STEP)) + 3);   // 네모에서는 아래쪽이 테두리에 가려진다
     g.closePath();
     for (let i = 1; i < n - 1; i += 2) {   // 눈 표면에 보슬보슬한 알갱이
-      if (S.h[i] < 3) continue; const q = Math.sin(i * 12.9898) * 43758.5453, f = q - Math.floor(q), px = S.x0 + i * STEP + (f - .5) * 5, cr = .9 + f * 1.7;
-      g.moveTo(px + cr, y(i) + cr * .3); g.arc(px, y(i) + cr * .3, cr, 0, 6.2832);
+      if (S.h[i] < 3) continue; const q = Math.sin(i * 12.9898) * 43758.5453, f = q - Math.floor(q), px = S.x0 + i * STEP + (f - .5) * 5, cr = 1.6 + f * 2.2;
+      if (f > .55) continue; g.moveTo(px + cr, y(i) + cr * .78); g.arc(px, y(i) + cr * .78, cr, 0, 6.2832);
     }
     const cap = S === bank ? S.cap() : LCAP, fill = g.createLinearGradient(0, S.floor(S.w / 2) - cap, 0, S.floor(S.w / 2)); fill.addColorStop(0, c.snow); fill.addColorStop(1, c.soft);
     if (c.glow) { g.shadowColor = c.glow; g.shadowBlur = 3; }
