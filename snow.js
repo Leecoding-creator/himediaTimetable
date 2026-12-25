@@ -196,7 +196,17 @@
     const body = m.rs[0], hr = m.rs.at(-1), hy = ys.at(-1), mid = m.rs.length === 3 ? 1 : 0, by = ys[mid], br = m.rs[mid];
     // 나뭇가지 팔
     g.strokeStyle = c.twig; g.lineWidth = Math.max(1.5, body * .07); g.lineCap = 'round';
-    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(m.x + s * br * .8, by - br * .1); g.lineTo(m.x + s * (br + body * .75), by - br * .75); g.moveTo(m.x + s * (br + body * .45), by - br * .47); g.lineTo(m.x + s * (br + body * .62), by - br * .2); g.stroke(); }
+    // 마우스가 가까이 오면 그쪽 팔을 들어 흔들고 몸도 살짝 기우뚱거리며 인사한다
+    const near = eye && drag?.m !== m && Math.hypot(eye.x - m.x, eye.y - (gy - (gy - hy) / 2)) < Math.max(150, (gy - hy) * 1.6);
+    m.hi = (m.hi || 0) + ((near ? 1 : 0) - (m.hi || 0)) * .1; if (m.hi < .004) m.hi = 0;
+    const hs = eye && eye.x < m.x ? -1 : 1;
+    if (m.hi) { g.translate(m.x, gy); g.rotate(Math.sin(t / 230) * .045 * m.hi); g.translate(-m.x, -gy); }
+    for (const s of [-1, 1]) {
+      const a = s === hs ? m.hi * (.5 + .38 * Math.sin(t / 105)) : m.hi * .12 * Math.sin(t / 230);
+      g.save(); g.translate(m.x + s * br * .8, by - br * .1); g.rotate(-s * a);
+      const ex = s * (br * .2 + body * .75), ey = -br * .65;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(ex, ey); g.moveTo(ex * .62, ey * .62); g.lineTo(ex * .62 + s * body * .17, ey * .62 + br * .27); g.stroke(); g.restore();
+    }
     m.rs.forEach((r, i) => ball(m.x, ys[i], r, c));
     // 3단이 되면 목도리가 생긴다
     if (m.rs.length === 3) {
