@@ -74,7 +74,10 @@
     for (const S of surfaces) {
       if (!S.on) continue;
       let n = S.w / 150 * dt * .22; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);   // 폭 150px마다 1초에 한 번이 조금 안 되게
-      while (n-- > 0) pile(S, S.x0 + Math.random() * S.w, .5 + Math.random() * 1.3, (S === bank ? 5 : 3) + (Math.random() * 9 | 0));
+      while (n-- > 0) {   // 비어 있을수록 빨리, 많이 쌓였을수록 천천히 쌓인다
+        const x = S.x0 + Math.random() * S.w, lim = S.cap(Math.max(0, Math.min(S.w, x - S.x0))), full = lim > 0 ? Math.min(1, S.h[col(S, x)] / lim) : 1;
+        pile(S, x, (.5 + Math.random() * 1.3) * 1.7 * (1 - full) ** 1.6, (S === bank ? 5 : 3) + (Math.random() * 9 | 0));
+      }
     }
   }
   // 눈덩이의 둥근 밑면이 실제로 닿은 눈만 붙어 올라간다. (x0~x1: 이번에 굴러간 구간, by: 눈덩이 밑바닥 y) 붙은 넓이(px²)를 돌려준다
