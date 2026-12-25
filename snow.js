@@ -13,19 +13,22 @@
   // 배경색을 body에서 html로 옮겨야 그 사이에 깔린 눈이 보인다
   document.documentElement.style.background = getComputedStyle(document.body).backgroundColor; document.body.style.background = 'transparent';
   document.body.prepend(cv); document.body.append(ov);
+  // 네모 위에 눈사람이 설 자리가 있도록, 데스크톱에서는 화면을 조금 내린다 (폰은 원래 위쪽이 넉넉하다)
+  if (document.querySelector('#open')) { const st = document.createElement('style'); st.textContent = '@media(min-width:1000px){body{padding-top:max(150px,calc((100dvh - 640px)/2))!important}}'; document.head.append(st); }
 
   const dark = matchMedia('(prefers-color-scheme:dark)'), phone = matchMedia('(pointer:coarse)').matches, STEP = 4;
-  let W = 0, H = 0, flakes = [], men = [], bits = [], drag = null, last = 0, seed = 7, wind = 0;
+  let W = 0, H = 0, flakes = [], men = [], bits = [], drag = null, last = 0, seed = 7, wind = 0, eye = null;   // eye: 마우스 위치. 눈사람이 그쪽을 본다
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // ── 눈이 쌓이는 면: 바닥 하나와 네모 윗면들 ──
   // h: 칸마다 쌓인 높이, floor(lx): 눈 아래 단단한 면의 y, cap(lx): 쌓일 수 있는 최대 높이
   const bank = { h: new Float32Array(0), x0: 0, w: 0, low: 2, maxR: phone ? 30 : 46, floor: () => H, cap: () => Math.min(phone ? 60 : 100, H * .14), on: true };
   const sink = (lx, w, rad) => { const d = Math.min(lx, w - lx); return d >= rad ? 0 : rad - Math.sqrt(Math.max(0, rad * rad - (rad - d) * (rad - d))); };
+  const LCAP = 34;
   const ledges = [...document.querySelectorAll('#open')].map(el => {
-    const L = { el, h: new Float32Array(0), x0: 0, w: 0, y: 0, rad: 0, low: 0, maxR: 17, on: false };
+    const L = { el, h: new Float32Array(0), x0: 0, w: 0, y: 0, rad: 0, low: 0, maxR: 30, on: false };
     L.floor = lx => L.y + sink(lx, L.w, L.rad);   // 둥근 모서리에서는 윗면이 내려간다
-    L.cap = lx => 24 * Math.max(0, Math.min(1, (Math.min(lx, L.w - lx) - L.rad * .3) / (L.rad * .9 + 12)));
+    L.cap = lx => LCAP * Math.max(0, Math.min(1, (Math.min(lx, L.w - lx) + 3) / (L.rad * .55 + 6))) ** .6;   // 모서리까지 덮되 끝에서는 둥글게 얇아진다
     return L;
   });
   const surfaces = [bank, ...ledges];
@@ -37,7 +40,7 @@
     L.on = b.width >= 60 && b.bottom > 0 && b.top < H; if (!L.on) return;
     L.x0 = b.left; L.y = b.top; L.w = b.width; L.rad = Math.min(parseFloat(getComputedStyle(L.el).borderTopLeftRadius) || 0, b.width / 2);
     const n = Math.ceil(b.width / STEP) + 1;
-    if (L.h.length !== n) { L.h = new Float32Array(n); for (let i = 0; i < n; i++) L.h[i] = Math.min(L.cap(i * STEP), 9 + 3 * Math.sin(i * .21) + 2 * Math.sin(i * .57 + 1)); }
+    if (L.h.length !== n) { L.h = new Float32Array(n); for (let i = 0; i < n; i++) L.h[i] = Math.min(L.cap(i * STEP), 15 + 3 * Math.sin(i * .21) + 2 * Math.sin(i * .57 + 1)); }
   }
   // 눈을 더한다 / 파낸다. 파낸 넓이(px²)를 돌려준다
   function pile(S, x, amount, spread, over = 1) {
@@ -52,12 +55,10 @@
       while (n-- > 0) pile(S, S.x0 + Math.random() * S.w, .5 + Math.random() * 1.3, (S === bank ? 5 : 3) + (Math.random() * 9 | 0));
     }
   }
-  function carve(S, x, r, depth) {
-    const i = col(S, x), n = Math.max(1, Math.round(r * .85 / STEP)); let area = 0;
-    for (let j = -n; j <= n; j++) {
-      const k = i + j; if (k < 0 || k >= S.h.length) continue;
-      const take = Math.min(Math.max(0, S.h[k] - S.low), depth * (1 - (j / (n + 1)) ** 2)); S.h[k] -= take; area += take * STEP;
-    }
+  // 눈덩이가 지나간 자리(x0~x1)는 눈이 남김없이 쓸려 올라간다. 쓸어 담은 넓이(px²)를 돌려준다
+  function carve(S, x0, x1, r) {
+    const a = col(S, Math.min(x0, x1) - r * .45), b = col(S, Math.max(x0, x1) + r * .45); let area = 0;
+    for (let k = a; k <= b; k++) { const take = Math.max(0, S.h[k] - S.low); S.h[k] -= take; area += take * STEP; }
     return area;
   }
 
@@ -128,11 +129,12 @@
     if (y > gy - m.rs[0] * 1.7 - 10) {
       // 눈 위에서 굴리는 중: 지나간 자리의 눈을 먹은 만큼 커진다
       m.S = S; m.air = false; m.x = x; m.rot += dx / m.rs[0];
-      const area = carve(S, x, m.rs[0], Math.abs(dx) * .5);
-      m.rs[0] = Math.min(S.maxR, Math.sqrt(m.rs[0] ** 2 + area * .42));
+      const area = carve(S, x - dx, x, m.rs[0]);
+      m.rs[0] = Math.min(S.maxR, Math.sqrt(m.rs[0] ** 2 + area * .3));
     } else { m.air = true; m.x = x; m.y = y; m.rot += dx / m.rs[0] * .3; }   // 들어 올림
   }
   function move(e) {
+    if (e.pointerType === 'mouse') eye = { x: e.clientX, y: e.clientY };
     if (drag) { if (e.pointerId === drag.id) step(e); return; }
     if (e.pointerType === 'mouse') document.documentElement.style.cursor = free(e.target) && (pick(e.clientX, e.clientY) || snowAt(e.clientX, e.clientY)) ? 'grab' : '';
   }
@@ -192,14 +194,22 @@
     g.strokeStyle = c.twig; g.lineWidth = Math.max(1.5, body * .07); g.lineCap = 'round';
     for (const s of [-1, 1]) { g.beginPath(); g.moveTo(m.x + s * br * .8, by - br * .1); g.lineTo(m.x + s * (br + body * .75), by - br * .75); g.moveTo(m.x + s * (br + body * .45), by - br * .47); g.lineTo(m.x + s * (br + body * .62), by - br * .2); g.stroke(); }
     m.rs.forEach((r, i) => ball(m.x, ys[i], r, c));
-    // 목도리
-    g.strokeStyle = '#d2504a'; g.lineWidth = Math.max(3, hr * .34); g.beginPath(); g.arc(m.x, hy + hr * .15, hr * .86, .25 * Math.PI, .75 * Math.PI); g.stroke();
-    g.beginPath(); g.moveTo(m.x + hr * .5, hy + hr * .85); g.lineTo(m.x + hr * .62, hy + hr * 1.5); g.stroke();
-    // 단추, 눈, 당근 코
+    // 3단이 되면 목도리가 생긴다
+    if (m.rs.length === 3) {
+      g.strokeStyle = '#d2504a'; g.lineWidth = Math.max(3, hr * .34); g.beginPath(); g.arc(m.x, hy + hr * .15, hr * .86, .25 * Math.PI, .75 * Math.PI); g.stroke();
+      g.beginPath(); g.moveTo(m.x + hr * .5, hy + hr * .85); g.lineTo(m.x + hr * .62, hy + hr * 1.5); g.stroke();
+    }
+    // 얼굴은 마우스를 따라 고개를 돌린다 (부드럽게 따라가도록 조금씩 다가간다)
+    const want = eye ? Math.max(-1, Math.min(1, (eye.x - m.x) / 220)) : .45, wantY = eye ? Math.max(-1, Math.min(1, (eye.y - hy) / 260)) : 0;
+    m.lx = (m.lx ?? want) + (want - (m.lx ?? want)) * .12; m.ly = (m.ly ?? wantY) + (wantY - (m.ly ?? wantY)) * .12;
+    const fx = m.x + m.lx * hr * .3, fy = hy - hr * .12 + m.ly * hr * .14, gap = hr * .34 * (1 - Math.abs(m.lx) * .25);
     g.fillStyle = c.coal;
     for (const f of [-.25, .2]) { g.beginPath(); g.arc(m.x, by + br * f + br * .15, Math.max(1.3, body * .06), 0, 6.2832); g.fill(); }
-    for (const s of [-1, 1]) { g.beginPath(); g.arc(m.x + s * hr * .34, hy - hr * .2, Math.max(1.3, hr * .11), 0, 6.2832); g.fill(); }
-    g.fillStyle = '#f08a3c'; g.beginPath(); g.moveTo(m.x, hy - hr * .02); g.lineTo(m.x + hr * .75, hy + hr * .12); g.lineTo(m.x, hy + hr * .22); g.fill();
+    for (const s of [-1, 1]) { g.beginPath(); g.arc(fx + s * gap, fy - hr * .1, Math.max(1.3, hr * .11), 0, 6.2832); g.fill(); }
+    // 당근 코: 보는 쪽으로 길게 나온다
+    const nx = fx, ny = fy + hr * .16, tip = m.lx * hr * .9;
+    g.fillStyle = '#f08a3c'; g.beginPath(); g.moveTo(nx - m.lx * hr * .05, ny - hr * .12); g.lineTo(nx + tip, ny + hr * .04 + m.ly * hr * .1); g.lineTo(nx - m.lx * hr * .05, ny + hr * .13); g.fill();
+    if (Math.abs(m.lx) < .35) { g.beginPath(); g.arc(nx, ny, hr * .13 * (1 - Math.abs(m.lx) / .35), 0, 6.2832); g.fill(); }   // 정면을 볼 때는 코끝이 동그랗게 보인다
     g.restore();
   }
   function heap(S, c, back) {   // 한 면에 쌓인 눈
@@ -213,7 +223,7 @@
     for (let i = 0; i < n; i++) g.lineTo(S.x0 + Math.min(S.w, i * STEP), y(i));
     for (let i = n - 1; i >= 0; i--) g.lineTo(S.x0 + Math.min(S.w, i * STEP), S === bank ? H : S.floor(Math.min(S.w, i * STEP)) + 3);   // 네모에서는 아래쪽이 테두리에 가려진다
     g.closePath();
-    const cap = S === bank ? S.cap() : 24, fill = g.createLinearGradient(0, S.floor(S.w / 2) - cap, 0, S.floor(S.w / 2)); fill.addColorStop(0, c.snow); fill.addColorStop(1, c.shade);
+    const cap = S === bank ? S.cap() : LCAP, fill = g.createLinearGradient(0, S.floor(S.w / 2) - cap, 0, S.floor(S.w / 2)); fill.addColorStop(0, c.snow); fill.addColorStop(1, c.shade);
     g.fillStyle = fill; g.fill(); g.strokeStyle = c.edge; g.lineWidth = 1.2; g.stroke();
   }
   function draw(t) {
