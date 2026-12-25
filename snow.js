@@ -263,7 +263,7 @@
     blob(q, x, y, r, ph);
     const sh = q.createRadialGradient(x - r * .3, y - r * .45, r * .2, x, y + r * .1, r * 1.08);
     sh.addColorStop(0, c.snow); sh.addColorStop(.86, c.snow); sh.addColorStop(1, c.soft);
-    if (c.glow) { q.shadowColor = c.glow; q.shadowBlur = 3; }   // 밝은 화면에서는 선 대신 옅은 번짐으로 배경과 구분한다
+    if (c.glow) { q.shadowColor = c.glow; q.shadowBlur = 7; }   // 밝은 화면에서는 선 대신 옅은 번짐으로 배경과 구분한다
     q.fillStyle = sh; q.fill(); q.shadowBlur = 0; q.shadowColor = 'transparent'; q.fillStyle = grain(q, c.dark); q.fill();
     const lo = q.createLinearGradient(0, y - r * .1, 0, y + r);   // 아래쪽 그늘
     lo.addColorStop(0, 'rgba(0,0,0,0)'); lo.addColorStop(1, c.deep); q.fillStyle = lo; q.fill();
@@ -362,15 +362,15 @@
       if (f > .55) continue; g.moveTo(px + cr, y(i) + cr * .78); g.arc(px, y(i) + cr * .78, cr, 0, 6.2832);
     }
     const cap = S === bank ? S.cap() : LCAP, fill = g.createLinearGradient(0, S.floor(S.w / 2) - cap, 0, S.floor(S.w / 2)); fill.addColorStop(0, c.snow); fill.addColorStop(1, c.soft);
-    if (c.glow) { g.shadowColor = c.glow; g.shadowBlur = 3; }
+    if (c.glow) { g.shadowColor = c.glow; g.shadowBlur = 7; }
     g.fillStyle = fill; g.fill(); g.shadowBlur = 0; g.shadowColor = 'transparent'; g.fillStyle = grain(g, c.dark); g.fill();
   }
   function draw(t) {
     requestAnimationFrame(draw);
     if (document.hidden) { last = t; return; }
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
-    const c = dark.matches ? { dark: true, deep: 'rgba(92,112,134,.07)', rim: 0, flake: 'rgba(255,255,255,.85)', snow: '#eceef1', soft: '#e1e4e8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#8d7a66', coal: '#1b2527' }
-      : { deep: 'rgba(138,166,200,.09)', glow: 'rgba(104,136,178,.5)', flake: 'rgba(124,152,184,.9)', snow: '#ffffff', soft: '#ecf1f7', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#6f5a47', coal: '#1b2527' };
+    const c = dark.matches ? { dark: true, deep: 'rgba(92,112,134,.12)', rim: 0, flake: 'rgba(255,255,255,.85)', snow: '#eceef1', soft: '#e1e4e8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#8d7a66', coal: '#1b2527' }
+      : { deep: 'rgba(132,160,196,.2)', glow: 'rgba(104,136,178,.16)', flake: 'rgba(124,152,184,.9)', snow: '#ffffff', soft: '#ecf1f7', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#6f5a47', coal: '#1b2527' };
     g.clearRect(0, 0, W, H); og.clearRect(0, 0, W, H);
     for (const L of ledges) measure(L, dt);
     // 내리는 눈: 바람이 천천히 바뀌고, 눈송이마다 제 박자로 흔들리며 떨어진다
