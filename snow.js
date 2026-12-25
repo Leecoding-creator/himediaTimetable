@@ -226,12 +226,16 @@
     const near = eye && drag?.m !== m && Math.hypot(eye.x - m.x, eye.y - (gy - (gy - hy) / 2)) < Math.max(150, (gy - hy) * 1.6);
     m.hi = (m.hi || 0) + ((near ? 1 : 0) - (m.hi || 0)) * .1; if (m.hi < .004) m.hi = 0;
     const hs = eye && eye.x < m.x ? -1 : 1;
-    if (m.hi) { g.translate(m.x, gy); g.rotate(Math.sin(t / 230) * .045 * m.hi); g.translate(-m.x, -gy); }
+    // 가느다란 잔가지 팔: 살짝 휘었고 끝이 두 갈래로 갈라진다. 인사할 때는 커서 쪽 팔만 살랑살랑
+    g.lineJoin = 'round';
     for (const s of [-1, 1]) {
-      const a = s === hs ? m.hi * (.5 + .38 * Math.sin(t / 105)) : m.hi * .12 * Math.sin(t / 230);
-      g.save(); g.translate(m.x + s * br * .8, by - br * .1); g.rotate(-s * a);
-      const ex = s * (br * .2 + body * .75), ey = -br * .65;
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(ex, ey); g.moveTo(ex * .62, ey * .62); g.lineTo(ex * .62 + s * body * .17, ey * .62 + br * .27); g.stroke(); g.restore();
+      const a = s === hs ? m.hi * (.16 + .09 * Math.sin(t / 330)) : 0;
+      g.save(); g.translate(m.x + s * br * .78, by - br * .12); g.rotate(-s * a);
+      const ex = s * (br * .25 + body * .62), ey = -br * .5, w = Math.max(1.2, body * .05);
+      g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(ex * .5, ey * .25, ex, ey); g.stroke();
+      g.lineWidth = w * .75; g.beginPath();
+      g.moveTo(ex * .72, ey * .62); g.lineTo(ex * .72 + s * body * .16, ey * .62 - body * .2);
+      g.moveTo(ex * .86, ey * .82); g.lineTo(ex * .86 + s * body * .2, ey * .82 + body * .04); g.stroke(); g.restore();
     }
     m.rs.forEach((r, i) => ball(m.x, ys[i], r, c));
     // 3단이 되면 목도리가 생긴다
@@ -271,8 +275,8 @@
     requestAnimationFrame(draw);
     if (document.hidden) { last = t; return; }
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
-    const c = dark.matches ? { flake: 'rgba(255,255,255,.85)', snow: '#f1f5f8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#a58a6a', coal: '#1b2527' }
-      : { flake: 'rgba(124,152,184,.9)', snow: '#ffffff', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#7a5c3e', coal: '#1b2527' };
+    const c = dark.matches ? { flake: 'rgba(255,255,255,.85)', snow: '#f1f5f8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#b39a7c', coal: '#1b2527' }
+      : { flake: 'rgba(124,152,184,.9)', snow: '#ffffff', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#8a6b4c', coal: '#1b2527' };
     g.clearRect(0, 0, W, H); og.clearRect(0, 0, W, H);
     for (const L of ledges) measure(L);
     // 내리는 눈: 바람이 천천히 바뀌고, 눈송이마다 제 박자로 흔들리며 떨어진다
@@ -281,7 +285,7 @@
     // 마우스가 지나가면 둘레의 눈송이가 옆으로 밀려나고, 지나간 뒤에는 그 바람에 끌려 조금 따라온다
     let sp = 0;
     if (eye && eye.vx !== undefined) { const k = Math.exp(-dt * 5); eye.vx *= k; eye.vy *= k; sp = Math.min(1600, Math.hypot(eye.vx, eye.vy)); }
-    const RR = 150, kd = Math.exp(-dt * .85);
+    const RR = 85, kd = Math.exp(-dt * 1.3);
     for (const f of flakes) {
       if (sp > 30) {
         const dx = f.x - eye.x, dy = f.y - eye.y, d2 = dx * dx + dy * dy;
@@ -289,13 +293,13 @@
           const d = Math.sqrt(d2) || 1, w = (1 - d / RR) ** 2 * (.5 + f.z * .7), nx = eye.vx / sp, ny = eye.vy / sp;
           const side = (dx * -ny + dy * nx) >= 0 ? 1 : -1;   // 지나가는 길의 어느 쪽에 있는지
           // 앞에 있던 눈은 살짝만 비켜나고, 지나간 뒤쪽의 눈은 커서를 향해 빨려들며 길게 따라온다
-          const behind = (dx * nx + dy * ny) < 0 ? 1 : 0, push = behind ? 0 : .45, pull = behind ? sp * 1.3 : 0;
-          f.ux = (f.ux || 0) + (-ny * side * sp * push + eye.vx * 2.4 - dx / d * pull) * w * dt * 6;
-          f.uy = (f.uy || 0) + (nx * side * sp * push + eye.vy * 2.4 - dy / d * pull) * w * dt * 6;
+          const behind = (dx * nx + dy * ny) < 0 ? 1 : 0, push = behind ? 0 : .045, pull = behind ? sp * .3 : 0;
+          f.ux = (f.ux || 0) + (-ny * side * sp * push + eye.vx * .7 - dx / d * pull) * w * dt * 6;
+          f.uy = (f.uy || 0) + (nx * side * sp * push + eye.vy * .7 - dy / d * pull) * w * dt * 6;
         }
       }
       if (f.ux || f.uy) {
-        const u = Math.hypot(f.ux, f.uy); if (u > 520) { f.ux *= 520 / u; f.uy *= 520 / u; }
+        const u = Math.hypot(f.ux, f.uy); if (u > 150) { f.ux *= 150 / u; f.uy *= 150 / u; }
         f.x += f.ux * dt; f.y += f.uy * dt; f.ux *= kd; f.uy *= kd; if (u < 1) f.ux = f.uy = 0;
       }
       f.ph += dt * f.sp; f.y += (f.vy + Math.sin(f.ph * .7) * 5) * dt; f.x += (wind * (.35 + f.z * .8) + Math.cos(f.ph) * f.sw) * dt;
