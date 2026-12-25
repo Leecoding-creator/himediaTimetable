@@ -12,11 +12,14 @@
   const cv = layer(-1), g = cv.getContext('2d'), ov = layer(50), og = ov.getContext('2d');   // ov: 들어 올린 눈덩이용
   // 배경색을 body에서 html로 옮겨야 그 사이에 깔린 눈이 보인다
   // 밝은 화면에서는 저녁부터 아침까지 배경이 옅은 푸른빛으로 천천히 바뀐다 (한국 시간 기준, 16:30~18:30에 물들고 06:30~08:00에 걷힌다)
-  document.head.append(Object.assign(document.createElement('style'), { textContent: 'html{background:color-mix(in srgb,var(--bg),#d3e1f2 calc(var(--dusk,0)*100%))}@media(prefers-color-scheme:dark){html{background:var(--bg)}}' }));
+  document.head.append(Object.assign(document.createElement('style'), { textContent: 'html{background:color-mix(in srgb,color-mix(in srgb,var(--bg),#d3e1f2 calc(var(--dusk,0)*100%)),#a9bfdc calc(var(--night,0)*100%))}@media(prefers-color-scheme:dark){html{background:var(--bg)}}' }));
   document.body.style.background = 'transparent';
+  let nightK = 0;
   const dusk = () => {
     const d = new Date(Date.now() + 9 * 3600e3), h = d.getUTCHours() + d.getUTCMinutes() / 60, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
     document.documentElement.style.setProperty('--dusk', (h >= 16.5 ? sm((h - 16.5) / 2) : h < 6.5 ? 1 : 1 - sm((h - 6.5) / 1.5)).toFixed(3));
+    nightK = h >= 18.5 ? sm((h - 18.5) / 2.5) : h < 5.5 ? 1 : 1 - sm((h - 5.5) / 1.5);   // 18:30~21:00에 더 짙어지고 05:30~07:00에 옅어진다
+    document.documentElement.style.setProperty('--night', nightK.toFixed(3));
   };
   dusk(); setInterval(dusk, 60000);
   document.body.prepend(cv); document.body.append(ov);
@@ -263,7 +266,7 @@
       if (!m.air && m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; }     // 네모 끝에서 굴러떨어진다
       if (drag?.m === m) {
         if (m.air && m.tx !== undefined) {   // 무게가 있는 것처럼 손을 뒤따라온다
-          m.vx = (m.vx || 0) + ((m.tx - m.x) * 210 - (m.vx || 0) * 21) * dt; m.vy = (m.vy || 0) + ((m.ty - m.y) * 210 - (m.vy || 0) * 21) * dt;
+          m.vx = (m.vx || 0) + ((m.tx - m.x) * 700 - (m.vx || 0) * 46) * dt; m.vy = (m.vy || 0) + ((m.ty - m.y) * 700 - (m.vy || 0) * 46) * dt;
           m.x += m.vx * dt; m.y += m.vy * dt; m.rot += m.vx / m.rs[0] * dt * .5;
         }
         continue;
@@ -380,7 +383,7 @@
       if (held || m.air) m.y = y;
       const gy = m.air ? y + m.rs[0] : gnd(m);
       q.save(); q.translate(m.x, gy); q.scale(pop, 2 - pop); q.translate(-m.x, -gy);
-      if (m.air) { const v = Math.hypot(m.vx || 0, m.vy || 0), k = 1 + Math.min(.16, v / 4500), a = Math.atan2(m.vy || 0, m.vx || 0); q.translate(m.x, y); q.rotate(a); q.scale(k, 1 / k); q.rotate(-a); q.translate(-m.x, -y); }
+      if (m.air) { const v = Math.hypot(m.vx || 0, m.vy || 0), k = 1 + Math.min(.03, v / 30000), a = Math.atan2(m.vy || 0, m.vx || 0); q.translate(m.x, y); q.rotate(a); q.scale(k, 1 / k); q.rotate(-a); q.translate(-m.x, -y); }
       ball(m.x, y, m.rs[0], c, m.rot, q); q.restore(); return;
     }
     const gy = gnd(m), ys = []; let base = gy + m.rs[0] * .14;
@@ -470,7 +473,7 @@
     if (document.hidden) { last = t; return; }
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
     const c = dark.matches ? { dark: true, deep: 'rgba(92,112,134,.12)', rim: 0, flake: 'rgba(255,255,255,.85)', snow: '#eceef1', soft: '#e1e4e8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#8d7a66', coal: '#1b2527' }
-      : { deep: 'rgba(132,160,196,.2)', glow: 'rgba(104,136,178,.16)', flake: 'rgba(124,152,184,.9)', snow: '#ffffff', soft: '#ecf1f7', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#6f5a47', coal: '#1b2527' };
+      : { deep: 'rgba(132,160,196,.2)', glow: 'rgba(104,136,178,.16)', flake: nightK > .4 ? 'rgba(255,255,255,.92)' : 'rgba(124,152,184,.9)', snow: '#ffffff', soft: '#ecf1f7', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#6f5a47', coal: '#1b2527' };
     g.clearRect(0, 0, W, H); og.clearRect(0, 0, W, H);
     for (const L of ledges) measure(L, dt);
     // 내리는 눈: 바람이 천천히 바뀌고, 눈송이마다 제 박자로 흔들리며 떨어진다
