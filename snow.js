@@ -201,7 +201,7 @@
     const sh = q.createRadialGradient(x - r * .3, y - r * .45, r * .2, x, y + r * .1, r * 1.08);
     sh.addColorStop(0, c.snow); sh.addColorStop(.62, c.snow); sh.addColorStop(1, c.shade);
     q.fillStyle = sh; q.fill();
-    q.strokeStyle = c.edge; q.lineWidth = 1; q.globalAlpha *= .45; q.stroke(); q.globalAlpha /= .45;
+    q.strokeStyle = c.edge; q.lineWidth = 1; q.globalAlpha *= .3; q.stroke(); q.globalAlpha /= .3;
     if (rot !== undefined && !plain) {   // 굴러가는 게 보이도록 옅은 눈 주름
       q.strokeStyle = c.shade; q.lineWidth = Math.max(1, r * .07); q.lineCap = 'round';
       for (const a of [0, 2.1, 4.2]) { q.beginPath(); q.arc(x, y, r * .58, rot + a, rot + a + .55); q.stroke(); }
@@ -226,16 +226,14 @@
     const near = eye && drag?.m !== m && Math.hypot(eye.x - m.x, eye.y - (gy - (gy - hy) / 2)) < Math.max(150, (gy - hy) * 1.6);
     m.hi = (m.hi || 0) + ((near ? 1 : 0) - (m.hi || 0)) * .1; if (m.hi < .004) m.hi = 0;
     const hs = eye && eye.x < m.x ? -1 : 1;
-    // 가느다란 잔가지 팔: 살짝 휘었고 끝이 두 갈래로 갈라진다. 인사할 때는 커서 쪽 팔만 살랑살랑
+    // 짧고 통통한 잔가지 팔: 몸 옆에서 비스듬히 올라가 끝이 Y자로 갈라진다. 인사할 때는 커서 쪽 팔만 살랑살랑
     g.lineJoin = 'round';
     for (const s of [-1, 1]) {
-      const a = s === hs ? m.hi * (.16 + .09 * Math.sin(t / 330)) : 0;
-      g.save(); g.translate(m.x + s * br * .78, by - br * .12); g.rotate(-s * a);
-      const ex = s * (br * .25 + body * .62), ey = -br * .5, w = Math.max(1.2, body * .05);
-      g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(ex * .5, ey * .25, ex, ey); g.stroke();
-      g.lineWidth = w * .75; g.beginPath();
-      g.moveTo(ex * .72, ey * .62); g.lineTo(ex * .72 + s * body * .16, ey * .62 - body * .2);
-      g.moveTo(ex * .86, ey * .82); g.lineTo(ex * .86 + s * body * .2, ey * .82 + body * .04); g.stroke(); g.restore();
+      const a = s === hs ? m.hi * (.2 + .1 * Math.sin(t / 330)) : 0, len = Math.max(11, body * .62), w = Math.max(1.6, body * .065);
+      g.save(); g.translate(m.x + s * br * .84, by - br * .08); g.rotate(-s * (.5 + a)); g.scale(s, 1);
+      g.lineWidth = w; g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(len * .5, -len * .06, len, 0);
+      g.moveTo(len * .62, -len * .02); g.lineTo(len * .9, -len * .3);
+      g.moveTo(len * .7, -len * .01); g.lineTo(len * 1.0, len * .24); g.stroke(); g.restore();
     }
     m.rs.forEach((r, i) => ball(m.x, ys[i], r, c));
     // 3단이 되면 목도리가 생긴다
@@ -247,13 +245,19 @@
     const want = eye ? Math.max(-1, Math.min(1, (eye.x - m.x) / 220)) : .45, wantY = eye ? Math.max(-1, Math.min(1, (eye.y - hy) / 260)) : 0;
     m.lx = (m.lx ?? want) + (want - (m.lx ?? want)) * .12; m.ly = (m.ly ?? wantY) + (wantY - (m.ly ?? wantY)) * .12;
     const fx = m.x + m.lx * hr * .3, fy = hy - hr * .12 + m.ly * hr * .14, gap = hr * .34 * (1 - Math.abs(m.lx) * .25);
+    // 볼: 옅은 분홍. 인사할 때 조금 더 발그레해진다
+    g.fillStyle = '#f29a9a'; g.globalAlpha = .22 + .2 * (m.hi || 0);
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(fx + s * gap * 1.5, fy + hr * .16, hr * .15, hr * .1, 0, 0, 6.2832); g.fill(); }
+    g.globalAlpha = 1;
+    // 눈: 작고 동그란 숯. 가끔 깜빡인다
+    const blink = (t + m.x * 37) % 4300 < 130 ? .15 : 1, er = Math.max(1.3, hr * .085);
     g.fillStyle = c.coal;
-    for (const f of [-.25, .2]) { g.beginPath(); g.arc(m.x, by + br * f + br * .15, Math.max(1.3, body * .06), 0, 6.2832); g.fill(); }
-    for (const s of [-1, 1]) { g.beginPath(); g.arc(fx + s * gap, fy - hr * .1, Math.max(1.3, hr * .11), 0, 6.2832); g.fill(); }
-    // 당근 코: 보는 쪽으로 길게 나온다
-    const nx = fx, ny = fy + hr * .16, tip = m.lx * hr * .9;
-    g.fillStyle = '#f08a3c'; g.beginPath(); g.moveTo(nx - m.lx * hr * .05, ny - hr * .12); g.lineTo(nx + tip, ny + hr * .04 + m.ly * hr * .1); g.lineTo(nx - m.lx * hr * .05, ny + hr * .13); g.fill();
-    if (Math.abs(m.lx) < .35) { g.beginPath(); g.arc(nx, ny, hr * .13 * (1 - Math.abs(m.lx) / .35), 0, 6.2832); g.fill(); }   // 정면을 볼 때는 코끝이 동그랗게 보인다
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(fx + s * gap, fy - hr * .08, er, er * blink, 0, 0, 6.2832); g.fill(); }
+    if (blink === 1 && er > 2) { g.fillStyle = 'rgba(255,255,255,.75)'; for (const s of [-1, 1]) { g.beginPath(); g.arc(fx + s * gap - er * .3, fy - hr * .08 - er * .3, er * .3, 0, 6.2832); g.fill(); } }
+    // 당근 코: 작고 뭉툭하다. 보는 쪽으로 조금 나온다
+    const nx = fx, ny = fy + hr * .13, tip = m.lx * hr * .42, nb = Math.max(1.6, hr * .1);
+    g.fillStyle = g.strokeStyle = '#f2914e'; g.lineWidth = nb * .7; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(nx, ny - nb); g.lineTo(nx + tip, ny + nb * .5 + m.ly * hr * .08); g.lineTo(nx, ny + nb); g.closePath(); g.fill(); g.stroke();
     g.restore();
   }
   function heap(S, c, back) {   // 한 면에 쌓인 눈
@@ -275,8 +279,8 @@
     requestAnimationFrame(draw);
     if (document.hidden) { last = t; return; }
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
-    const c = dark.matches ? { flake: 'rgba(255,255,255,.85)', snow: '#f1f5f8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#b39a7c', coal: '#1b2527' }
-      : { flake: 'rgba(124,152,184,.9)', snow: '#ffffff', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#8a6b4c', coal: '#1b2527' };
+    const c = dark.matches ? { flake: 'rgba(255,255,255,.85)', snow: '#f1f5f8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#8d7a66', coal: '#1b2527' }
+      : { flake: 'rgba(124,152,184,.9)', snow: '#ffffff', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#6f5a47', coal: '#1b2527' };
     g.clearRect(0, 0, W, H); og.clearRect(0, 0, W, H);
     for (const L of ledges) measure(L);
     // 내리는 눈: 바람이 천천히 바뀌고, 눈송이마다 제 박자로 흔들리며 떨어진다
