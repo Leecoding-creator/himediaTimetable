@@ -35,11 +35,22 @@
   const col = (S, x) => Math.max(0, Math.min(S.h.length - 1, Math.round((x - S.x0) / STEP)));
   const top = (S, x) => S.floor(Math.max(0, Math.min(S.w, x - S.x0))) - S.h[col(S, x)];
   const within = (S, x, pad = 0) => S.on && x >= S.x0 + pad && x <= S.x0 + S.w - pad;
-  function measure(L) {
-    const b = L.el.getBoundingClientRect();
+  function measure(L, dt) {
+    const b = L.el.getBoundingClientRect(), py = L.y, was = L.on;
     L.on = b.width >= 60 && b.bottom > 0 && b.top < H; if (!L.on) return;
     L.x0 = b.left; L.y = b.top; L.w = b.width; L.rad = Math.min(parseFloat(getComputedStyle(L.el).borderTopLeftRadius) || 0, b.width / 2);
     const n = Math.ceil(b.width / STEP) + 1;
+    // 네모가 위로 휙 올라가면(당겼다 놓을 때) 얹힌 눈이 뒤처지며 털려 떨어진다
+    const v = was && dt > 0 ? (L.y - py) / dt : 0;
+    if (v < -260 && L.h.length === n) {
+      const k = Math.min(1, -v / 1400);
+      for (let i = 0; i < n; i++) {
+        if (L.h[i] < 1.5) continue;
+        const lose = L.h[i] * Math.min(.5, k * dt * 4); L.h[i] -= lose;
+        if (Math.random() < k * .2) fx.push({ type: 'puff', x: L.x0 + i * STEP + (Math.random() - .5) * 6, y: L.floor(i * STEP) - L.h[i] * Math.random(), vx: (Math.random() - .5) * 70, vy: 30 + Math.random() * 90 - v * .12, life: 0, max: .55 + Math.random() * .6, r: 1 + Math.random() * 2.6 });
+      }
+      for (const m of men) if (m.S === L && !m.air && drag?.m !== m && k > .5 && m.rs.length === 1) { m.air = true; m.vy = -v * .15; }   // 눈덩이도 살짝 떠올랐다 내려앉는다
+    }
     if (L.h.length !== n) { L.h = new Float32Array(n); for (let i = 0; i < n; i++) L.h[i] = Math.min(L.cap(i * STEP), 15 + 3 * Math.sin(i * .21) + 2 * Math.sin(i * .57 + 1)); }
   }
   // 눈을 더한다 / 파낸다. 파낸 넓이(px²)를 돌려준다
@@ -357,7 +368,7 @@
     const c = dark.matches ? { dark: true, deep: 'rgba(92,112,134,.07)', rim: 0, flake: 'rgba(255,255,255,.85)', snow: '#eceef1', soft: '#e1e4e8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#8d7a66', coal: '#1b2527' }
       : { deep: 'rgba(138,166,200,.09)', glow: 'rgba(104,136,178,.5)', flake: 'rgba(124,152,184,.9)', snow: '#ffffff', soft: '#ecf1f7', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#6f5a47', coal: '#1b2527' };
     g.clearRect(0, 0, W, H); og.clearRect(0, 0, W, H);
-    for (const L of ledges) measure(L);
+    for (const L of ledges) measure(L, dt);
     // 내리는 눈: 바람이 천천히 바뀌고, 눈송이마다 제 박자로 흔들리며 떨어진다
     wind = 14 * Math.sin(t / 7000) + 9 * Math.sin(t / 2900 + 1.7) + 5 * Math.sin(t / 1300 + .4);
     g.fillStyle = c.flake;
@@ -393,7 +404,7 @@
     for (const m of men) man(m, c, t);
     for (const f of fx) {
       const a = Math.min(1, (f.max - f.life) / (f.type === 'puff' ? .3 : .45));
-      if (f.type === 'puff') { g.globalAlpha = a * .9; g.fillStyle = c.snow; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.2832); g.fill(); continue; }
+      if (f.type === 'puff') { og.globalAlpha = a * .9; og.fillStyle = c.snow; og.beginPath(); og.arc(f.x, f.y, f.r, 0, 6.2832); og.fill(); og.globalAlpha = 1; continue; }
       const u = Math.max(8, f.r * .5);
       g.save(); g.globalAlpha = a; g.translate(f.x, f.y); g.rotate(f.rot); g.lineCap = g.lineJoin = 'round';
       if (f.type === 'scarf') { g.strokeStyle = '#d2504a'; g.lineWidth = Math.max(3, u * .32); g.beginPath(); g.moveTo(-u * .5, 0); g.lineTo(u * .25, 0); g.lineTo(u * .25, u * .5); g.stroke(); }
