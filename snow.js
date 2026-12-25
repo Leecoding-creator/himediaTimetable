@@ -17,7 +17,7 @@
   if (document.querySelector('#open')) { const st = document.createElement('style'); st.textContent = '@media(min-width:1000px){body{padding-top:max(150px,calc((100dvh - 640px)/2))!important}}'; document.head.append(st); }
 
   const dark = matchMedia('(prefers-color-scheme:dark)'), phone = matchMedia('(pointer:coarse)').matches, STEP = 4;
-  let W = 0, H = 0, flakes = [], men = [], bits = [], drag = null, last = 0, seed = 7, wind = 0, eye = null;   // eye: 마우스 위치. 눈사람이 그쪽을 본다
+  let W = 0, H = 0, flakes = [], men = [], bits = [], fx = [], drag = null, last = 0, seed = 7, wind = 0, eye = null;   // eye: 마우스 위치. 눈사람이 그쪽을 본다
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // ── 눈이 쌓이는 면: 바닥 하나와 네모 윗면들 ──
@@ -101,8 +101,15 @@
         S.h[k] = Math.max(S.h[k], S.floor(Math.min(S.w, k * STEP)) - (cy - Math.sqrt(r * r - dx * dx)));
       }
     }
-    S.flow = 5;
+    S.flow = 4; S.fa = col(S, o.x - o.rs[0] * 3.2); S.fb = col(S, o.x + o.rs[0] * 3.2);   // 무너진 자리 둘레에서만 흘러내린다
+    // 목도리·팔·코는 눈더미 위에 잠깐 남았다가 사라지고, 양옆으로 눈가루가 튄다
+    const hy = base + o.rs.at(-1) * .6, kinds = o.rs.length === 3 ? ['scarf', 'twig', 'twig', 'nose'] : ['twig', 'twig', 'nose'];
+    kinds.forEach((type, i) => fx.push({ type, S, x: o.x + (i - 1.5) * o.rs[0] * .35, y: hy + i * 8, vx: (i - 1.5) * 26 + (Math.random() - .5) * 20, vy: -40, rot: Math.random() * 6, vr: (Math.random() - .5) * 7, life: 0, max: 2.6 + Math.random() * .6, r: o.rs[0] }));
+    puff(o.x - o.rs[0], top(S, o.x) - o.rs[0], 9, -1); puff(o.x + o.rs[0], top(S, o.x) - o.rs[0], 9, 1);
     men.splice(men.indexOf(o), 1);
+  }
+  function puff(x, y, n, dir = 0) {   // 눈가루
+    for (let i = 0; i < n; i++) fx.push({ type: 'puff', x, y, vx: dir * (30 + Math.random() * 90) + (Math.random() - .5) * 80, vy: -40 - Math.random() * 130, life: 0, max: .45 + Math.random() * .45, r: 1 + Math.random() * 2.2 });
   }
   function add(S, x, area, sp) {   // 넓이만큼의 눈을 x 둘레에 부어 올린다 (더미는 평소 한도보다 높이 솟을 수 있다)
     const i = col(S, x); let sum = 0;
@@ -111,12 +118,12 @@
   }
   function flow(S, dt) {   // 가파른 곳의 눈이 천천히 옆으로 흘러내린다
     if (!(S.flow > 0)) return; S.flow -= dt;
-    const h = S.h, n = h.length, lim = .8 * STEP, k = Math.min(.5, dt * 3.2);
-    for (let it = 0; it < 4; it++) for (let a = 0; a < n - 1; a++) {
-      const i = it % 2 ? n - 2 - a : a, d = h[i] - h[i + 1], ex = Math.abs(d) - lim;
+    const h = S.h, n = h.length, lim = .85 * STEP, k = Math.min(.5, dt * 5), A = S.fa ?? 0, B = Math.min(n - 1, S.fb ?? n - 1);
+    for (let it = 0; it < 4; it++) for (let a = A; a < B; a++) {
+      const i = it % 2 ? A + B - 1 - a : a, d = h[i] - h[i + 1], ex = Math.abs(d) - lim;
       if (ex > 0) { const mv = ex * k * Math.sign(d); h[i] -= mv; h[i + 1] += mv; }
     }
-    for (let i = 1; i < n - 1; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -1.2) h[i] += c2 * Math.min(.3, dt * 5); }   // 뾰족한 꼭대기는 둥글게 누그러진다
+    for (let i = Math.max(1, A); i < B; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -.5) h[i] += c2 * Math.min(.3, dt * 9); }   // 뾰족한 꼭대기는 둥글게 누그러진다
     if (S !== bank) for (let i = 0; i < n; i++) h[i] = Math.min(h[i], S.cap(i * STEP) * 6);   // 모서리 밖으로는 넘치지 않는다
   }
   function settle(m, S) {
@@ -181,6 +188,13 @@
       if (p >= 1) bits.splice(bits.indexOf(b), 1);
     }
     for (const S of surfaces) if (S.on) flow(S, dt);
+    for (const f of [...fx]) {
+      f.life += dt; if (f.life >= f.max) { fx.splice(fx.indexOf(f), 1); continue; }
+      if (f.type === 'puff') { f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= Math.exp(-dt * 2.5); continue; }
+      const gy = top(f.S, f.x) + 1;   // 떨어져서 눈더미 겉에 얹히고, 더미가 내려앉으면 같이 내려간다
+      if (f.y < gy - 1 || f.vy < 0) { f.vy += 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt; if (f.y >= gy && f.vy > 0) { f.y = gy; f.vy = 0; } }
+      else f.y = gy;
+    }
     for (const m of [...men]) {
       if (!m.S.on && !m.air) { m.air = true; m.S = bank; }                                  // 놓여 있던 네모가 사라졌다
       if (!m.air && m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; }     // 네모 끝에서 굴러떨어진다
@@ -188,7 +202,7 @@
       if (!m.air) { m.y = restY(m); continue; }
       m.vy += 1700 * dt; m.y += m.vy * dt; m.rot += dt * 3;
       const S = below(m.x, m.y - m.rs[0]), o = under(m, S), land = o ? stackTop(o) - m.rs[0] * .7 : top(S, m.x) - m.rs[0] * .86;
-      if (m.y >= land) { m.y = land; settle(m, S); }
+      if (m.y >= land) { m.y = land; if (m.vy > 250) puff(m.x, m.y + m.rs[0] * .7, 7); settle(m, S); }
     }
   }
 
@@ -319,6 +333,17 @@
     settleSnow(dt); physics(dt);
     heap(bank, c, true); for (const L of ledges) if (L.on) heap(L, c);
     for (const m of men) man(m, c, t);
+    for (const f of fx) {
+      const a = Math.min(1, (f.max - f.life) / .6);
+      if (f.type === 'puff') { g.globalAlpha = a * .9; g.fillStyle = c.snow; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.2832); g.fill(); continue; }
+      const u = Math.max(8, f.r * .5);
+      g.save(); g.globalAlpha = a; g.translate(f.x, f.y); g.rotate(f.rot); g.lineCap = g.lineJoin = 'round';
+      if (f.type === 'scarf') { g.strokeStyle = '#d2504a'; g.lineWidth = Math.max(3, u * .32); g.beginPath(); g.moveTo(-u * .5, 0); g.lineTo(u * .25, 0); g.lineTo(u * .25, u * .5); g.stroke(); }
+      else if (f.type === 'twig') { g.strokeStyle = c.twig; g.lineWidth = Math.max(1.6, u * .13); g.beginPath(); g.moveTo(-u * .5, 0); g.lineTo(u * .5, 0); g.moveTo(u * .15, 0); g.lineTo(u * .45, -u * .3); g.stroke(); }
+      else { g.fillStyle = '#f2914e'; g.beginPath(); g.moveTo(-u * .3, -u * .13); g.lineTo(u * .3, 0); g.lineTo(-u * .3, u * .13); g.fill(); }
+      g.restore();
+    }
+    g.globalAlpha = 1;
     for (const b of bits) {   // 납작하게 퍼지며 눈더미 속으로 스며든다
       const p = b.p || 0; og.save(); og.globalAlpha = 1 - Math.max(0, (p - .5) / .5) ** 1.5;
       og.translate(b.x, b.y + b.r); og.scale(1 + p * .9, 1 - p * .72); og.translate(-b.x, -b.y - b.r); ball(b.x, b.y, b.r, c, b.seed, og, true); og.restore();
