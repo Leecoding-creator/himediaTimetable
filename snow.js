@@ -92,12 +92,16 @@
   }
   // 4단째를 올리면 버티지 못하고 무너진다: 튕겨 나가지 않고 걸쭉하게 주저앉으며 퍼져 뾰족한 눈더미가 된다
   function collapse(o, m) {
-    let base = top(o.S, o.x) + o.rs[0] * .14; const side = Math.random() < .5 ? -1 : 1;
-    [...o.rs, m.rs[0]].forEach((r, i) => {
-      const y = i < 3 ? base - r : Math.min(m.y, base - r); base -= r * 1.62;
-      bits.push({ S: o.S, x: o.x, y, x0: o.x, y0: y, dx: side * (i % 2 ? -1 : 1) * r * (.25 + i * .22), r, t: 0, e: 0, D: .75 + i * .12, wait: (3 - i) * .05 + .02, area: Math.PI * r * r * .6, seed: i * 1.7 });
-    });
-    o.S.flow = 3.5;
+    // 눈사람 전체가 그 모양 그대로 한 덩어리 눈이 되고, 가파른 옆구리부터 흘러내리며 서로 합쳐져 눈더미로 주저앉는다
+    const S = o.S; let base = top(S, o.x) + o.rs[0] * .14;
+    for (const r of [...o.rs, m.rs[0]]) {
+      const cy = base - r; base -= r * 1.62;
+      for (let k = col(S, o.x - r); k <= col(S, o.x + r); k++) {
+        const dx = S.x0 + k * STEP - o.x; if (Math.abs(dx) >= r) continue;
+        S.h[k] = Math.max(S.h[k], S.floor(Math.min(S.w, k * STEP)) - (cy - Math.sqrt(r * r - dx * dx)));
+      }
+    }
+    S.flow = 5;
     men.splice(men.indexOf(o), 1);
   }
   function add(S, x, area, sp) {   // 넓이만큼의 눈을 x 둘레에 부어 올린다 (더미는 평소 한도보다 높이 솟을 수 있다)
@@ -107,13 +111,13 @@
   }
   function flow(S, dt) {   // 가파른 곳의 눈이 천천히 옆으로 흘러내린다
     if (!(S.flow > 0)) return; S.flow -= dt;
-    const h = S.h, n = h.length, lim = .8 * STEP, k = Math.min(.5, dt * 9);
+    const h = S.h, n = h.length, lim = .8 * STEP, k = Math.min(.5, dt * 3.2);
     for (let it = 0; it < 4; it++) for (let a = 0; a < n - 1; a++) {
       const i = it % 2 ? n - 2 - a : a, d = h[i] - h[i + 1], ex = Math.abs(d) - lim;
       if (ex > 0) { const mv = ex * k * Math.sign(d); h[i] -= mv; h[i + 1] += mv; }
     }
     for (let i = 1; i < n - 1; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -1.2) h[i] += c2 * Math.min(.3, dt * 5); }   // 뾰족한 꼭대기는 둥글게 누그러진다
-    if (S !== bank) for (let i = 0; i < n; i++) h[i] = Math.min(h[i], S.cap(i * STEP) * 2.5);
+    if (S !== bank) for (let i = 0; i < n; i++) h[i] = Math.min(h[i], S.cap(i * STEP) * 6);   // 모서리 밖으로는 넘치지 않는다
   }
   function settle(m, S) {
     m.S = S; m.air = false; m.vy = 0; m.pop = performance.now();
@@ -246,10 +250,8 @@
     const want = eye ? Math.max(-1, Math.min(1, (eye.x - m.x) / 220)) : .45, wantY = eye ? Math.max(-1, Math.min(1, (eye.y - hy) / 260)) : 0;
     m.lx = (m.lx ?? want) + (want - (m.lx ?? want)) * .12; m.ly = (m.ly ?? wantY) + (wantY - (m.ly ?? wantY)) * .12;
     const fx = m.x + m.lx * hr * .3, fy = hy - hr * .12 + m.ly * hr * .14, gap = hr * .34 * (1 - Math.abs(m.lx) * .25);
-    // 볼: 옅은 분홍. 인사할 때 조금 더 발그레해진다
-    g.fillStyle = '#f29a9a'; g.globalAlpha = .22 + .2 * (m.hi || 0);
-    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(fx + s * gap * 1.5, fy + hr * .16, hr * .15, hr * .1, 0, 0, 6.2832); g.fill(); }
-    g.globalAlpha = 1;
+    g.fillStyle = c.coal;   // 몸통 단추
+    for (const f of [-.25, .2]) { g.beginPath(); g.arc(m.x, by + br * f + br * .15, Math.max(1.3, body * .055), 0, 6.2832); g.fill(); }
     // 눈: 작고 동그란 숯. 가끔 깜빡인다
     const blink = (t + m.x * 37) % 4300 < 130 ? .15 : 1, er = Math.max(1.3, hr * .085);
     g.fillStyle = c.coal;
