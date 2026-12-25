@@ -152,7 +152,7 @@
     if (S !== bank) for (let i = 0; i < n; i++) h[i] = Math.min(h[i], S.cap(i * STEP) * 6);   // 모서리 밖으로는 넘치지 않는다
   }
   function settle(m, S) {
-    m.S = S; m.air = false; m.vy = 0; m.pop = performance.now();
+    m.S = S; m.air = false; m.vy = 0; m.vx = 0; m.pop = performance.now();
     const o = under(m, S); if (o) return stack(m, o);
     if (m.rs[0] < 8.5) men.splice(men.indexOf(m), 1);
   }
@@ -192,7 +192,7 @@
       m.by = by;
       const area = carve(S, x - dx, x, r0, by); m.y = by - r0;
       m.rs[0] = Math.min(S.maxR, Math.sqrt(m.rs[0] ** 2 + area * .3));
-    } else { m.air = true; m.by = undefined; m.x = x; m.y = y; m.rot += dx / m.rs[0] * .3; }   // 들어 올림
+    } else { if (!m.air) { m.vx = 0; m.vy = 0; } m.air = true; m.by = undefined; m.tx = x; m.ty = y; }   // 들어 올림: 손을 살짝 늦게 따라온다
   }
   function move(e) {
     if (e.pointerType === 'mouse') {
@@ -208,7 +208,8 @@
     if (!drag || e.pointerId !== drag.id) return;
     if (drag.tree) { drag = null; tree.hold = null; document.documentElement.style.cursor = ''; return; }
     const m = drag.m; drag = null; document.documentElement.style.cursor = '';
-    if (!m.air) settle(m, m.S);   // 들고 있었으면 떨어지다가 닿는 곳에 놓인다
+    if (!m.air) settle(m, m.S);   // 들고 있었으면 가던 기세대로 날아가 떨어지다가 닿는 곳에 놓인다
+    else { const v = Math.hypot(m.vx || 0, m.vy || 0), k = v > 1000 ? 1000 / v : 1; m.vx = (m.vx || 0) * k; m.vy = (m.vy || 0) * k; }
   }
   addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });   // 굴리는 동안은 화면이 따라 움직이지 않게
@@ -224,8 +225,10 @@
       if (p >= 1) bits.splice(bits.indexOf(b), 1);
     }
     for (const S of surfaces) if (S.on) flow(S, dt);
+    const es = eye && eye.vx !== undefined ? Math.hypot(eye.vx, eye.vy) : 0;
     for (const f of [...fx]) {
       f.life += dt; if (f.life >= f.max) { fx.splice(fx.indexOf(f), 1); continue; }
+      if (f.type === 'puff' && es > 80) { const dx = f.x - eye.x, dy = f.y - eye.y, d2 = dx * dx + dy * dy; if (d2 < 8100) { const w = (1 - Math.sqrt(d2) / 90) * dt * 7; f.vx += eye.vx * w; f.vy += eye.vy * w; } }
       if (f.type === 'puff') { f.vy += (f.g || 520) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= Math.exp(-dt * 2.5); continue; }
       const gy = top(f.S, f.x) + f.sink;   // 눈 겉에 반쯤 묻힌 채로, 더미가 내려앉는 만큼 같이 내려간다
       f.x += f.vx * dt; f.vx *= Math.exp(-dt * 3); f.rot += f.vr * dt; f.vy += 700 * dt; f.y = Math.min(gy, f.y + f.vy * dt); if (f.y >= gy) f.vy = 0;
@@ -233,9 +236,15 @@
     for (const m of [...men]) {
       if (!m.S.on && !m.air) { m.air = true; m.S = bank; }                                  // 놓여 있던 네모가 사라졌다
       if (!m.air && m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; }     // 네모 끝에서 굴러떨어진다
-      if (drag?.m === m) continue;
+      if (drag?.m === m) {
+        if (m.air && m.tx !== undefined) {   // 무게가 있는 것처럼 손을 뒤따라온다
+          m.vx = (m.vx || 0) + ((m.tx - m.x) * 210 - (m.vx || 0) * 21) * dt; m.vy = (m.vy || 0) + ((m.ty - m.y) * 210 - (m.vy || 0) * 21) * dt;
+          m.x += m.vx * dt; m.y += m.vy * dt; m.rot += m.vx / m.rs[0] * dt * .5;
+        }
+        continue;
+      }
       if (!m.air) { m.y = restY(m); continue; }
-      m.vy += 1700 * dt; m.y += m.vy * dt; m.rot += dt * 3;
+      m.vy += 1700 * dt; m.y += m.vy * dt; m.vx = (m.vx || 0) * Math.exp(-dt * .5); m.x = Math.max(8, Math.min(W - 8, m.x + m.vx * dt)); m.rot += (m.vx / m.rs[0] + 1.5) * dt;
       const S = below(m.x, m.y - m.rs[0]), o = under(m, S), land = o ? stackTop(o) - m.rs[0] * .7 : top(S, m.x) - m.rs[0] * .86;
       if (m.y >= land) {
         m.y = land;
@@ -266,12 +275,8 @@
   }
   function blob(q, x, y, r, ph) {
     q.beginPath();
-    for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.2832, rr = r * (1 + .028 * Math.sin(3 * a + ph) + .018 * Math.sin(4 * a - ph * 1.7) + .008 * Math.sin(7 * a + ph * 2.3)); q[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.2832, rr = r * (1 + .035 * Math.sin(2 * a + ph * .7) + .028 * Math.sin(3 * a + ph) + .018 * Math.sin(4 * a - ph * 1.7) + .008 * Math.sin(7 * a + ph * 2.3)); q[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
     q.closePath();
-    for (let i = 0; i < 11; i++) {   // 윤곽이 아주 살짝 오돌토돌하도록, 안쪽에 묻힌 알갱이가 끝만 조금 나온다
-      const a = i * .571 + ph, cr = Math.max(1, r * (.1 + .04 * Math.sin(i * 7.3))), rr = r * 1.012 - cr * .82;
-      q.moveTo(x + Math.cos(a) * rr + cr, y + Math.sin(a) * rr); q.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, cr, 0, 6.2832);
-    }
   }
   function ball(x, y, r, c, rot, q = g, plain) {
     const ph = rot === undefined ? x * .013 + r : rot;
@@ -347,7 +352,9 @@
       const y = o ? stackTop(o) - m.rs[0] * .7 : m.y;   // 다른 눈덩이 위를 지나갈 때는 올라탄다
       if (held || m.air) m.y = y;
       const gy = m.air ? y + m.rs[0] : top(m.S, m.x);
-      q.save(); q.translate(m.x, gy); q.scale(pop, 2 - pop); q.translate(-m.x, -gy); ball(m.x, y, m.rs[0], c, m.rot, q); q.restore(); return;
+      q.save(); q.translate(m.x, gy); q.scale(pop, 2 - pop); q.translate(-m.x, -gy);
+      if (m.air) { const v = Math.hypot(m.vx || 0, m.vy || 0), k = 1 + Math.min(.16, v / 4500), a = Math.atan2(m.vy || 0, m.vx || 0); q.translate(m.x, y); q.rotate(a); q.scale(k, 1 / k); q.rotate(-a); q.translate(-m.x, -y); }
+      ball(m.x, y, m.rs[0], c, m.rot, q); q.restore(); return;
     }
     const gy = top(m.S, m.x), ys = []; let base = gy + m.rs[0] * .14;
     for (const r of m.rs) { ys.push(base - r); base -= r * 1.62; }
@@ -426,10 +433,6 @@
     g.lineTo(S.x0 + S.w, y(n - 1));
     for (let i = n - 1; i >= 0; i--) g.lineTo(S.x0 + Math.min(S.w, i * STEP), S === bank ? H : S.floor(Math.min(S.w, i * STEP)) + 3);   // 네모에서는 아래쪽이 테두리에 가려진다
     g.closePath();
-    for (let i = 1; i < n - 1; i += 2) {   // 눈 표면에 보슬보슬한 알갱이
-      if (S.h[i] < 3) continue; const q = Math.sin(i * 12.9898) * 43758.5453, f = q - Math.floor(q), px = S.x0 + i * STEP + (f - .5) * 5, cr = 1.6 + f * 2.2;
-      if (f > .55) continue; g.moveTo(px + cr, y(i) + cr * .78); g.arc(px, y(i) + cr * .78, cr, 0, 6.2832);
-    }
     const cap = S === bank ? S.cap() : LCAP, fill = g.createLinearGradient(0, S.floor(S.w / 2) - cap, 0, S.floor(S.w / 2)); fill.addColorStop(0, c.snow); fill.addColorStop(1, c.soft);
     if (c.glow) { g.shadowColor = c.glow; g.shadowBlur = 7; }
     g.fillStyle = fill; g.fill(); g.shadowBlur = 0; g.shadowColor = 'transparent'; g.fillStyle = grain(g, c.dark); g.fill();
