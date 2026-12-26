@@ -146,11 +146,11 @@
     // 눈·코·단추·팔·목도리는 제자리에서 눈과 함께 내려앉다가 중간쯤에 눈 속으로 사라진다
     const n3 = o.rs.length === 3, g0 = top0 + o.rs[0] * .14, ys = []; let bb = g0; for (const r of o.rs) { ys.push(bb - r); bb -= r * 1.62; }
     const hr = o.rs.at(-1), hy = ys.at(-1), mid = n3 ? 1 : 0, by = ys[mid], br = o.rs[mid], u = o.rs[0];
-    const put = (type, x, y, rot = 0) => fx.push({ type, S, x, y, vx: (x - o.x) * .5 + (Math.random() - .5) * 12, vy: 0, rot, vr: (Math.random() - .5) * 3, life: 0, max: .48 + Math.random() * .2, r: u, sink: 4 + Math.random() * 6 });
+    const put = (type, x, y, rot = 0) => fx.push({ type, S, x, y, vx: (x - o.x) * 1.6 + (Math.random() - .5) * 46, vy: 0, rot, vr: (Math.random() - .5) * 9, dn: 14 + Math.random() * 60, life: 0, max: .48 + Math.random() * .2, r: u, sink: 4 + Math.random() * 6 });
     put('dot', o.x - hr * .3, hy - hr * .2); put('dot', o.x + hr * .3, hy - hr * .2); put('nose', o.x, hy);
     put('dot', o.x, by - br * .1); put('dot', o.x, by + br * .35);
     put('twig', o.x - br - u * .2, by - br * .2, Math.PI + .5); put('twig', o.x + br + u * .2, by - br * .2, -.5);
-    if (n3) { put('scarf', o.x, hy + hr * .78); fx.at(-1).hr = hr; fx.at(-1).vx = 0; fx.at(-1).vr *= .3; }
+    if (n3) { put('scarf', o.x, hy + hr * .78); fx.at(-1).hr = hr; fx.at(-1).vx *= .5; fx.at(-1).vr *= .35; }
     puff(o.x - o.rs[0] * .8, top0 - o.rs[0], 11, -1); puff(o.x + o.rs[0] * .8, top0 - o.rs[0], 11, 1); puff(o.x, top0 - o.rs[0] * 3, 6);
     men.splice(men.indexOf(o), 1);
   }
@@ -272,7 +272,7 @@
       const gy = top(f.S, f.x) + f.sink;   // 눈 겉에 반쯤 묻힌 채로, 더미가 내려앉는 만큼 같이 내려간다
       // 제자리(눈사람 앞면)에 박힌 채로 있다가, 무너지는 눈의 윗면이 그보다 낮아지면 그때부터 눈과 함께 내려간다
       f.x += f.vx * dt; f.vx *= Math.exp(-dt * 3); if (gy > f.y) { f.y += Math.min(gy - f.y, (gy - f.y) * dt * 14 + 30 * dt); f.rot += f.vr * dt; }
-      else { f.y += 26 * dt; f.rot += f.vr * dt * .4; }   // 눈 속에 있는 동안에도 천천히 흘러내린다
+      else { f.dn = (f.dn || 26) + 150 * dt; f.y += f.dn * dt; f.rot += f.vr * dt * .8; }   // 눈 속에 있는 동안에도 저마다 다른 빠르기로 흘러내려, 얼굴 모양이 그대로 유지되지 않고 흩어진다
     }
     for (const m of [...men]) {
       if (!m.S.on && !m.air) { m.air = true; m.S = bank; }                                  // 놓여 있던 네모가 사라졌다
