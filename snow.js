@@ -142,7 +142,7 @@
     }
     // 무너진 자리 둘레에서만 흘러내린다. 얹은 눈이 많을수록 더 넓게, 더 힘차게 흘러서 한자리에 높이 남지 않는다
     const all = m ? [...o.rs, m.rs[0]] : o.rs, A = all.reduce((a, r) => a + Math.PI * r * r, 0), half = Math.max(o.rs[0] * 3.2, Math.sqrt(A / .85) * 1.35 + Math.max(...all));
-    S.flow = 4 + Math.min(4, A / 2500); S.fit = Math.round(4 + Math.min(10, A / 1500)); S.fa = col(S, o.x - half); S.fb = col(S, o.x + half);
+    S.flow = 4; S.fit = Math.round(4 + Math.min(10, A / 1500)); S.fa = col(S, o.x - half); S.fb = col(S, o.x + half);
     // 눈·코·단추·팔·목도리는 제자리에서 눈과 함께 내려앉다가 중간쯤에 눈 속으로 사라진다
     const n3 = o.rs.length === 3, g0 = top0 + o.rs[0] * .14, ys = []; let bb = g0; for (const r of o.rs) { ys.push(bb - r); bb -= r * 1.62; }
     const hr = o.rs.at(-1), hy = ys.at(-1), mid = n3 ? 1 : 0, by = ys[mid], br = o.rs[mid], u = o.rs[0];
@@ -164,12 +164,12 @@
   }
   function flow(S, dt) {   // 가파른 곳의 눈이 천천히 옆으로 흘러내린다
     if (!(S.flow > 0)) return; S.flow -= dt;
-    const h = S.h, n = h.length, lim = .85 * STEP, k = Math.min(.5, dt * 7.5), A = S.fa ?? 0, B = Math.min(n - 1, S.fb ?? n - 1);
+    const h = S.h, n = h.length, lim = 1.05 * STEP, k = Math.min(.5, dt * 7.5), A = S.fa ?? 0, B = Math.min(n - 1, S.fb ?? n - 1);
     for (let it = 0, IT = S.fit || 4; it < IT; it++) for (let a = A; a < B; a++) {
       const i = it % 2 ? A + B - 1 - a : a, d = h[i] - h[i + 1], ex = Math.abs(d) - lim;
       if (ex > 0) { const mv = ex * k * Math.sign(d); h[i] -= mv; h[i + 1] += mv; }
     }
-    for (let i = Math.max(1, A); i < B; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -.5) h[i] += c2 * Math.min(.3, dt * 9); }   // 뾰족한 꼭대기는 둥글게 누그러진다
+    for (let i = Math.max(1, A); i < B; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -2.4) h[i] += c2 * Math.min(.3, dt * 3); }   // 뾰족한 꼭대기는 둥글게 누그러진다
     if (S !== bank) for (let i = 0; i < n; i++) h[i] = Math.min(h[i], S.cap(i * STEP) * 6);   // 모서리 밖으로는 넘치지 않는다
   }
   function settle(m, S) {
