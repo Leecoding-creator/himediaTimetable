@@ -170,7 +170,12 @@
       if (ex > 0) { const mv = ex * k * Math.sign(d); h[i] -= mv; h[i + 1] += mv; }
     }
     for (let i = Math.max(1, A); i < B; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -2.4) h[i] += c2 * Math.min(.3, dt * 3); }   // 뾰족한 꼭대기는 둥글게 누그러진다
-    if (S !== bank) for (let i = 0; i < n; i++) h[i] = Math.min(h[i], S.cap(i * STEP) * 6);   // 모서리 밖으로는 넘치지 않는다
+    if (S !== bank) for (let i = 0; i < n; i++) {   // 네모 가장자리까지 밀려온 눈은 벽처럼 쌓이지 않고 밖으로 떨어진다
+      const lx = Math.min(S.w, i * STEP), edge = Math.min(lx, S.w - lx); if (edge > S.rad + 14) { if (i < n / 2) continue; if (S.w - lx > S.rad + 14) { i = Math.max(i, col(S, S.x0 + S.w - S.rad - 14) - 1); continue; } }
+      const hold = S.cap(lx) * 1.15 + 1 + edge * .9, over = h[i] - hold; if (over <= 0) continue;   // 끝으로 갈수록 버틸 수 있는 높이가 낮다
+      const lose = Math.min(over, over * dt * 9 + 12 * dt); h[i] -= lose;
+      if (Math.random() < Math.min(.9, lose * .35)) { const dir = lx < S.w / 2 ? -1 : 1; fx.push({ type: 'puff', x: S.x0 + lx + dir * (2 + Math.random() * 5), y: S.floor(lx) - h[i] - Math.random() * lose, vx: dir * (20 + Math.random() * 70), vy: -10 + Math.random() * 40, g: 760, life: 0, max: .6 + Math.random() * .6, r: 1.1 + Math.random() * 2.4 }); }
+    }
   }
   function settle(m, S) {
     m.S = S; m.air = false; m.vy = 0; m.vx = 0; m.pop = performance.now(); m.h0 = S.h[col(S, m.x)];
