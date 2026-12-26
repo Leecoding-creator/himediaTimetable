@@ -140,7 +140,9 @@
         S.h[k] = Math.max(S.h[k], S.floor(Math.min(S.w, k * STEP)) - (cy - Math.sqrt(r * r - dx * dx)));
       }
     }
-    S.flow = 4; S.fa = col(S, o.x - o.rs[0] * 3.2); S.fb = col(S, o.x + o.rs[0] * 3.2);   // 무너진 자리 둘레에서만 흘러내린다
+    // 무너진 자리 둘레에서만 흘러내린다. 눈이 많을수록 더 멀리, 더 오래 흘러 퍼진다
+    const all = m ? [...o.rs, m.rs[0]] : o.rs, A = all.reduce((a, r) => a + Math.PI * r * r, 0), half = Math.max(o.rs[0] * 3.2, Math.sqrt(A / .85) * 1.35 + Math.max(...all));
+    S.flow = 4 + Math.min(4, A / 2500); S.fit = Math.round(4 + Math.min(8, A / 1800)); S.fa = col(S, o.x - half); S.fb = col(S, o.x + half);
     // 눈·코·단추·팔·목도리는 제자리에서 눈과 함께 내려앉다가 중간쯤에 눈 속으로 사라진다
     const n3 = o.rs.length === 3, g0 = top0 + o.rs[0] * .14, ys = []; let bb = g0; for (const r of o.rs) { ys.push(bb - r); bb -= r * 1.62; }
     const hr = o.rs.at(-1), hy = ys.at(-1), mid = n3 ? 1 : 0, by = ys[mid], br = o.rs[mid], u = o.rs[0];
@@ -163,7 +165,7 @@
   function flow(S, dt) {   // 가파른 곳의 눈이 천천히 옆으로 흘러내린다
     if (!(S.flow > 0)) return; S.flow -= dt;
     const h = S.h, n = h.length, lim = .85 * STEP, k = Math.min(.5, dt * 5), A = S.fa ?? 0, B = Math.min(n - 1, S.fb ?? n - 1);
-    for (let it = 0; it < 4; it++) for (let a = A; a < B; a++) {
+    for (let it = 0, IT = S.fit || 4; it < IT; it++) for (let a = A; a < B; a++) {
       const i = it % 2 ? A + B - 1 - a : a, d = h[i] - h[i + 1], ex = Math.abs(d) - lim;
       if (ex > 0) { const mv = ex * k * Math.sign(d); h[i] -= mv; h[i + 1] += mv; }
     }
@@ -301,7 +303,7 @@
         m.y = land;
         if (!o && m.vy > 620) {   // 꽤 높은 데서 맨눈 위로 떨어지면 뭉개져 눈으로 퍼진다
           const r = m.rs[0]; add(S, m.x, Math.PI * r * r * .8, Math.max(2, Math.round(r * 1.1 / STEP)));
-          S.flow = 2.5; S.fa = col(S, m.x - r * 3); S.fb = col(S, m.x + r * 3);
+          S.flow = 2.5; S.fit = 4; S.fa = col(S, m.x - r * 3); S.fb = col(S, m.x + r * 3);
           puff(m.x - r * .5, land + r * .5, 6 + r * .3, -1); puff(m.x + r * .5, land + r * .5, 6 + r * .3, 1);
           men.splice(men.indexOf(m), 1); continue;
         }
