@@ -587,7 +587,7 @@
     if (document.hidden) { last = t; return; }
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
     const c = dark.matches ? { dark: true, deep: 'rgba(92,112,134,.12)', rim: 0, flake: 'rgba(255,255,255,.85)', snow: '#eceef1', soft: '#e1e4e8', shade: '#c6d1dc', edge: '#8fa0b0', back: '#7f8f9f', twig: '#8d7a66', coal: '#1b2527' }
-      : { deep: 'rgba(132,160,196,.2)', glow: 'rgba(104,136,178,.16)', flake: nightK > .4 ? 'rgba(255,255,255,.92)' : 'rgba(124,152,184,.9)', snow: '#ffffff', soft: '#ecf1f7', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#6f5a47', coal: '#1b2527' };
+      : { deep: 'rgba(132,160,196,.09)', glow: 'rgba(104,136,178,.16)', flake: nightK > .4 ? 'rgba(255,255,255,.92)' : 'rgba(124,152,184,.9)', snow: '#ffffff', soft: '#ecf1f7', shade: '#dbe5f0', edge: '#93a9c1', back: '#cddae7', twig: '#6f5a47', coal: '#1b2527' };
     g.clearRect(0, 0, W, H); og.clearRect(0, 0, W, H);
     for (const L of ledges) measure(L, dt);
     // 내리는 눈: 바람이 천천히 바뀌고, 눈송이마다 제 박자로 흔들리며 떨어진다
