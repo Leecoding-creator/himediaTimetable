@@ -579,7 +579,7 @@
     g.lineTo(S.x0 + S.w, y(n - 1));
     for (let i = n - 1; i >= 0; i--) g.lineTo(S.x0 + Math.min(S.w, i * STEP), S === bank ? H : S.floor(Math.min(S.w, i * STEP)) + 3);   // 네모에서는 아래쪽이 테두리에 가려진다
     g.closePath();
-    const cap = S === bank ? S.cap() : LCAP, fill = g.createLinearGradient(0, S.floor(S.w / 2) - cap, 0, S.floor(S.w / 2)); fill.addColorStop(0, c.snow); fill.addColorStop(1, c.soft);
+    const cap = S === bank ? S.cap() : LCAP, fill = g.createLinearGradient(0, S.floor(S.w / 2) - cap, 0, S.floor(S.w / 2)); fill.addColorStop(0, c.snow); fill.addColorStop(1, c.snow);
     if (c.glow) { g.shadowColor = c.glow; g.shadowBlur = 7; }
     g.fillStyle = fill; g.fill(); g.shadowBlur = 0; g.shadowColor = 'transparent'; g.fillStyle = grain(g, c.dark); g.fill();
   }
