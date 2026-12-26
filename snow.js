@@ -140,17 +140,15 @@
         S.h[k] = Math.max(S.h[k], S.floor(Math.min(S.w, k * STEP)) - (cy - Math.sqrt(r * r - dx * dx)));
       }
     }
-    // 무너진 자리 둘레에서만 흘러내린다. 눈이 많을수록 더 멀리, 더 오래 흘러 퍼진다
-    const all = m ? [...o.rs, m.rs[0]] : o.rs, A = all.reduce((a, r) => a + Math.PI * r * r, 0), half = Math.max(o.rs[0] * 3.2, Math.sqrt(A / .85) * 1.35 + Math.max(...all));
-    S.fage = 0; S.flow = 4 + Math.min(4, A / 2500); S.fit = Math.round(4 + Math.min(8, A / 1800)); S.fa = col(S, o.x - half); S.fb = col(S, o.x + half);
+    S.flow = 4; S.fa = col(S, o.x - o.rs[0] * 3.2); S.fb = col(S, o.x + o.rs[0] * 3.2);   // 무너진 자리 둘레에서만 흘러내린다
     // 눈·코·단추·팔·목도리는 제자리에서 눈과 함께 내려앉다가 중간쯤에 눈 속으로 사라진다
     const n3 = o.rs.length === 3, g0 = top0 + o.rs[0] * .14, ys = []; let bb = g0; for (const r of o.rs) { ys.push(bb - r); bb -= r * 1.62; }
     const hr = o.rs.at(-1), hy = ys.at(-1), mid = n3 ? 1 : 0, by = ys[mid], br = o.rs[mid], u = o.rs[0];
-    const put = (type, x, y, rot = 0) => fx.push({ type, S, x, y, vx: (x - o.x) * .5 + (Math.random() - .5) * 12, vy: 0, rot, vr: (Math.random() - .5) * 3, life: 0, max: 1.0 + Math.random() * .35, r: u, sink: 4 + Math.random() * 6 });
+    const put = (type, x, y, rot = 0) => fx.push({ type, S, x, y, vx: (x - o.x) * .5 + (Math.random() - .5) * 12, vy: 0, rot, vr: (Math.random() - .5) * 3, life: 0, max: .75 + Math.random() * .35, r: u, sink: 4 + Math.random() * 6 });
     put('dot', o.x - hr * .3, hy - hr * .2); put('dot', o.x + hr * .3, hy - hr * .2); put('nose', o.x, hy);
     put('dot', o.x, by - br * .1); put('dot', o.x, by + br * .35);
     put('twig', o.x - br - u * .2, by - br * .2, Math.PI + .5); put('twig', o.x + br + u * .2, by - br * .2, -.5);
-    if (n3) { put('scarf', o.x, hy + hr * .78); fx.at(-1).hr = hr; fx.at(-1).vx = 0; fx.at(-1).vr *= .3; }
+    if (n3) put('scarf', o.x, hy + hr * .8);
     puff(o.x - o.rs[0] * .8, top0 - o.rs[0], 11, -1); puff(o.x + o.rs[0] * .8, top0 - o.rs[0], 11, 1); puff(o.x, top0 - o.rs[0] * 3, 6);
     men.splice(men.indexOf(o), 1);
   }
@@ -163,14 +161,13 @@
     for (let j = -sp; j <= sp; j++) { const k = i + j; if (k >= 0 && k < S.h.length) S.h[k] = Math.min(S.cap(k * STEP) * (S === bank ? 1.5 : 2.5), S.h[k] + area * (.5 + .5 * Math.cos(Math.PI * j / (sp + 1))) / (sum * STEP)); }
   }
   function flow(S, dt) {   // 가파른 곳의 눈이 천천히 옆으로 흘러내린다
-    if (!(S.flow > 0)) { S.fage = 0; return; } S.flow -= dt; S.fage = (S.fage || 0) + dt;
-    const early = Math.max(0, 1 - S.fage / 1.4);   // 무너진 직후에는 와르르 빠르게, 그 뒤로는 천천히 흘러내린다
-    const h = S.h, n = h.length, lim = .66 * STEP, k = Math.min(.5, dt * (5 + 13 * early)), A = S.fa ?? 0, B = Math.min(n - 1, S.fb ?? n - 1);
-    for (let it = 0, IT = S.fit || 4; it < IT; it++) for (let a = A; a < B; a++) {
+    if (!(S.flow > 0)) return; S.flow -= dt;
+    const h = S.h, n = h.length, lim = .85 * STEP, k = Math.min(.5, dt * 5), A = S.fa ?? 0, B = Math.min(n - 1, S.fb ?? n - 1);
+    for (let it = 0; it < 4; it++) for (let a = A; a < B; a++) {
       const i = it % 2 ? A + B - 1 - a : a, d = h[i] - h[i + 1], ex = Math.abs(d) - lim;
       if (ex > 0) { const mv = ex * k * Math.sign(d); h[i] -= mv; h[i + 1] += mv; }
     }
-    for (let i = Math.max(1, A); i < B; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -.5) { const mv = c2 * Math.min(.3, dt * (9 + 14 * early)); h[i] += mv; h[i - 1] -= mv / 2; h[i + 1] -= mv / 2; } }   // 뾰족한 꼭대기는 옆으로 무너져 둥글게 누그러진다
+    for (let i = Math.max(1, A); i < B; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -.5) h[i] += c2 * Math.min(.3, dt * 9); }   // 뾰족한 꼭대기는 둥글게 누그러진다
     if (S !== bank) for (let i = 0; i < n; i++) h[i] = Math.min(h[i], S.cap(i * STEP) * 6);   // 모서리 밖으로는 넘치지 않는다
   }
   function settle(m, S) {
@@ -304,7 +301,7 @@
         m.y = land;
         if (!o && m.vy > 620) {   // 꽤 높은 데서 맨눈 위로 떨어지면 뭉개져 눈으로 퍼진다
           const r = m.rs[0]; add(S, m.x, Math.PI * r * r * .8, Math.max(2, Math.round(r * 1.1 / STEP)));
-          S.fage = 0; S.flow = 2.5; S.fit = 4; S.fa = col(S, m.x - r * 3); S.fb = col(S, m.x + r * 3);
+          S.flow = 2.5; S.fa = col(S, m.x - r * 3); S.fb = col(S, m.x + r * 3);
           puff(m.x - r * .5, land + r * .5, 6 + r * .3, -1); puff(m.x + r * .5, land + r * .5, 6 + r * .3, 1);
           men.splice(men.indexOf(m), 1); continue;
         }
@@ -488,18 +485,6 @@
     q.fillStyle = '#1b2527'; dot(q, 3.8, -21.8, 1);
     q.restore();
   }
-  // 목도리: 목에 감긴 부분과 술 달린 자락 (cx: 가운데, ny: 목 높이, hr: 머리 반지름)
-  function scarf(g, cx, ny, hr) {
-    const w = Math.max(3.5, hr * .42), sx = cx + hr * .42;
-    g.lineCap = 'round'; g.strokeStyle = '#c4443e'; g.lineWidth = w;   // 뒤쪽 자락
-    g.beginPath(); g.moveTo(sx, ny); g.quadraticCurveTo(sx + hr * .28, ny + hr * .5, sx + hr * .12, ny + hr * 1.05); g.stroke();
-    g.strokeStyle = '#dc5a50';   // 목에 감긴 부분
-    g.beginPath(); g.moveTo(cx - hr * .78, ny - hr * .18); g.quadraticCurveTo(cx, ny + hr * .34, cx + hr * .78, ny - hr * .18); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = Math.max(1, w * .18);   // 결
-    g.beginPath(); g.moveTo(cx - hr * .6, ny - hr * .16); g.quadraticCurveTo(cx, ny + hr * .22, cx + hr * .6, ny - hr * .16); g.stroke();
-    g.strokeStyle = '#c4443e'; g.lineWidth = Math.max(1, w * .22);   // 술
-    for (const d of [-.3, 0, .3]) { g.beginPath(); g.moveTo(sx + hr * .12 + d * w, ny + hr * 1.05 + w * .3); g.lineTo(sx + hr * .1 + d * w * 1.3, ny + hr * 1.05 + w * .75); g.stroke(); }
-  }
   function man(m, c, t) {
     const k = m.pop ? Math.min(1, (t - m.pop) / 240) : 1, pop = 1 + Math.sin(k * Math.PI) * .03;   // 놓일 때 살짝 통통
     if (m.rs.length === 1) {
@@ -547,7 +532,17 @@
       g.moveTo(len * .7, -len * .01); g.lineTo(len * 1.0, len * .24); g.stroke(); g.restore();
     }
     // 3단이 되면 목도리가 생긴다
-    if (F.length === 3) scarf(g, m.x, hy + hr * .78, hr);
+    if (F.length === 3) {
+      const w = Math.max(3.5, hr * .42), ny = hy + hr * .78, sx = m.x + hr * .42;
+      g.lineCap = 'round'; g.strokeStyle = '#c4443e'; g.lineWidth = w;   // 뒤쪽 자락
+      g.beginPath(); g.moveTo(sx, ny); g.quadraticCurveTo(sx + hr * .28, ny + hr * .5, sx + hr * .12, ny + hr * 1.05); g.stroke();
+      g.strokeStyle = '#dc5a50';   // 목에 감긴 부분
+      g.beginPath(); g.moveTo(m.x - hr * .78, ny - hr * .18); g.quadraticCurveTo(m.x, ny + hr * .34, m.x + hr * .78, ny - hr * .18); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = Math.max(1, w * .18);   // 결
+      g.beginPath(); g.moveTo(m.x - hr * .6, ny - hr * .16); g.quadraticCurveTo(m.x, ny + hr * .22, m.x + hr * .6, ny - hr * .16); g.stroke();
+      g.strokeStyle = '#c4443e'; g.lineWidth = Math.max(1, w * .22);   // 술
+      for (const d of [-.3, 0, .3]) { g.beginPath(); g.moveTo(sx + hr * .12 + d * w, ny + hr * 1.05 + w * .3); g.lineTo(sx + hr * .1 + d * w * 1.3, ny + hr * 1.05 + w * .75); g.stroke(); }
+    }
     // 얼굴은 마우스를 따라 고개를 돌린다 (부드럽게 따라가도록 조금씩 다가간다)
     const want = eye ? Math.max(-1, Math.min(1, (eye.x - m.x) / 220)) : .45, wantY = eye ? Math.max(-1, Math.min(1, (eye.y - hy) / 260)) : 0;
     m.lx = (m.lx ?? want) + (want - (m.lx ?? want)) * .12; m.ly = (m.ly ?? wantY) + (wantY - (m.ly ?? wantY)) * .12;
@@ -633,7 +628,7 @@
       if (f.type === 'puff') { og.globalAlpha = a * .9; og.fillStyle = c.snow; og.beginPath(); og.arc(f.x, f.y, f.r, 0, 6.2832); og.fill(); og.globalAlpha = 1; continue; }
       const u = Math.max(8, f.r * .5);
       g.save(); g.globalAlpha = a; g.translate(f.x, f.y); g.rotate(f.rot); g.lineCap = g.lineJoin = 'round';
-      if (f.type === 'scarf') scarf(g, 0, 0, f.hr);
+      if (f.type === 'scarf') { g.strokeStyle = '#d2504a'; g.lineWidth = Math.max(3, u * .32); g.beginPath(); g.moveTo(-u * .5, 0); g.lineTo(u * .25, 0); g.lineTo(u * .25, u * .5); g.stroke(); }
       else if (f.type === 'twig') { g.strokeStyle = c.twig; g.lineWidth = Math.max(1.6, u * .13); g.beginPath(); g.moveTo(-u * .5, 0); g.lineTo(u * .5, 0); g.moveTo(u * .15, 0); g.lineTo(u * .45, -u * .3); g.stroke(); }
       else if (f.type === 'dot') { g.fillStyle = c.coal; g.beginPath(); g.arc(0, 0, Math.max(1.3, u * .1), 0, 6.2832); g.fill(); }
       else { g.fillStyle = '#f2914e'; g.beginPath(); g.moveTo(-u * .25, -u * .12); g.lineTo(u * .25, 0); g.lineTo(-u * .25, u * .12); g.fill(); }
