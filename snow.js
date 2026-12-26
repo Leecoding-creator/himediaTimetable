@@ -271,7 +271,7 @@
       if (f.type === 'puff') { f.vy += (f.g || 520) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= Math.exp(-dt * 2.5); continue; }
       const gy = top(f.S, f.x) + f.sink;   // 눈 겉에 반쯤 묻힌 채로, 더미가 내려앉는 만큼 같이 내려간다
       // 제자리(눈사람 앞면)에 박힌 채로 있다가, 무너지는 눈의 윗면이 그보다 낮아지면 그때부터 눈과 함께 내려간다
-      f.x += f.vx * dt; f.vx *= Math.exp(-dt * 3); if (gy > f.y) { f.y += Math.min(gy - f.y, (gy - f.y) * dt * 14 + 30 * dt); f.rot += f.vr * dt; }
+      f.x += f.vx * dt; f.vx *= Math.exp(-dt * 3); if (gy > f.y) { const tw = f.type === 'twig'; f.y += Math.min(gy - f.y, (gy - f.y) * dt * (tw ? 4 : 14) + (tw ? 12 : 30) * dt); f.rot += f.vr * dt * (tw ? .5 : 1); }   // 팔은 밑의 눈이 먼저 빠지므로 더 천천히 따라 내려간다
       else { f.dn = (f.dn || 26) + 55 * dt; f.y += f.dn * dt; f.rot += f.vr * dt * .8; }   // 눈 속에 있는 동안에도 저마다 다른 빠르기로 흘러내려, 얼굴 모양이 그대로 유지되지 않고 흩어진다
     }
     for (const m of [...men]) {
