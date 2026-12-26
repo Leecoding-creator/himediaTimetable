@@ -142,11 +142,11 @@
     }
     // 무너진 자리 둘레에서만 흘러내린다. 눈이 많을수록 더 멀리, 더 오래 흘러 퍼진다
     const all = m ? [...o.rs, m.rs[0]] : o.rs, A = all.reduce((a, r) => a + Math.PI * r * r, 0), half = Math.max(o.rs[0] * 3.2, Math.sqrt(A / .85) * 1.35 + Math.max(...all));
-    S.flow = 4 + Math.min(4, A / 2500); S.fit = Math.round(4 + Math.min(8, A / 1800)); S.fa = col(S, o.x - half); S.fb = col(S, o.x + half);
+    S.fage = 0; S.flow = 4 + Math.min(4, A / 2500); S.fit = Math.round(4 + Math.min(8, A / 1800)); S.fa = col(S, o.x - half); S.fb = col(S, o.x + half);
     // 눈·코·단추·팔·목도리는 제자리에서 눈과 함께 내려앉다가 중간쯤에 눈 속으로 사라진다
     const n3 = o.rs.length === 3, g0 = top0 + o.rs[0] * .14, ys = []; let bb = g0; for (const r of o.rs) { ys.push(bb - r); bb -= r * 1.62; }
     const hr = o.rs.at(-1), hy = ys.at(-1), mid = n3 ? 1 : 0, by = ys[mid], br = o.rs[mid], u = o.rs[0];
-    const put = (type, x, y, rot = 0) => fx.push({ type, S, x, y, vx: (x - o.x) * .5 + (Math.random() - .5) * 12, vy: 0, rot, vr: (Math.random() - .5) * 3, life: 0, max: .75 + Math.random() * .35, r: u, sink: 4 + Math.random() * 6 });
+    const put = (type, x, y, rot = 0) => fx.push({ type, S, x, y, vx: (x - o.x) * .5 + (Math.random() - .5) * 12, vy: 0, rot, vr: (Math.random() - .5) * 3, life: 0, max: 1.0 + Math.random() * .35, r: u, sink: 4 + Math.random() * 6 });
     put('dot', o.x - hr * .3, hy - hr * .2); put('dot', o.x + hr * .3, hy - hr * .2); put('nose', o.x, hy);
     put('dot', o.x, by - br * .1); put('dot', o.x, by + br * .35);
     put('twig', o.x - br - u * .2, by - br * .2, Math.PI + .5); put('twig', o.x + br + u * .2, by - br * .2, -.5);
@@ -163,13 +163,14 @@
     for (let j = -sp; j <= sp; j++) { const k = i + j; if (k >= 0 && k < S.h.length) S.h[k] = Math.min(S.cap(k * STEP) * (S === bank ? 1.5 : 2.5), S.h[k] + area * (.5 + .5 * Math.cos(Math.PI * j / (sp + 1))) / (sum * STEP)); }
   }
   function flow(S, dt) {   // 가파른 곳의 눈이 천천히 옆으로 흘러내린다
-    if (!(S.flow > 0)) return; S.flow -= dt;
-    const h = S.h, n = h.length, lim = .85 * STEP, k = Math.min(.5, dt * 5), A = S.fa ?? 0, B = Math.min(n - 1, S.fb ?? n - 1);
+    if (!(S.flow > 0)) { S.fage = 0; return; } S.flow -= dt; S.fage = (S.fage || 0) + dt;
+    const early = Math.max(0, 1 - S.fage / 1.4);   // 무너진 직후에는 와르르 빠르게, 그 뒤로는 천천히 흘러내린다
+    const h = S.h, n = h.length, lim = .66 * STEP, k = Math.min(.5, dt * (5 + 13 * early)), A = S.fa ?? 0, B = Math.min(n - 1, S.fb ?? n - 1);
     for (let it = 0, IT = S.fit || 4; it < IT; it++) for (let a = A; a < B; a++) {
       const i = it % 2 ? A + B - 1 - a : a, d = h[i] - h[i + 1], ex = Math.abs(d) - lim;
       if (ex > 0) { const mv = ex * k * Math.sign(d); h[i] -= mv; h[i + 1] += mv; }
     }
-    for (let i = Math.max(1, A); i < B; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -.5) h[i] += c2 * Math.min(.3, dt * 9); }   // 뾰족한 꼭대기는 둥글게 누그러진다
+    for (let i = Math.max(1, A); i < B; i++) { const c2 = h[i - 1] + h[i + 1] - 2 * h[i]; if (c2 < -.5) { const mv = c2 * Math.min(.3, dt * (9 + 14 * early)); h[i] += mv; h[i - 1] -= mv / 2; h[i + 1] -= mv / 2; } }   // 뾰족한 꼭대기는 옆으로 무너져 둥글게 누그러진다
     if (S !== bank) for (let i = 0; i < n; i++) h[i] = Math.min(h[i], S.cap(i * STEP) * 6);   // 모서리 밖으로는 넘치지 않는다
   }
   function settle(m, S) {
@@ -303,7 +304,7 @@
         m.y = land;
         if (!o && m.vy > 620) {   // 꽤 높은 데서 맨눈 위로 떨어지면 뭉개져 눈으로 퍼진다
           const r = m.rs[0]; add(S, m.x, Math.PI * r * r * .8, Math.max(2, Math.round(r * 1.1 / STEP)));
-          S.flow = 2.5; S.fit = 4; S.fa = col(S, m.x - r * 3); S.fb = col(S, m.x + r * 3);
+          S.fage = 0; S.flow = 2.5; S.fit = 4; S.fa = col(S, m.x - r * 3); S.fb = col(S, m.x + r * 3);
           puff(m.x - r * .5, land + r * .5, 6 + r * .3, -1); puff(m.x + r * .5, land + r * .5, 6 + r * .3, 1);
           men.splice(men.indexOf(m), 1); continue;
         }
