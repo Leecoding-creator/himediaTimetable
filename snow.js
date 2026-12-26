@@ -146,7 +146,7 @@
     // 눈·코·단추·팔·목도리는 제자리에서 눈과 함께 내려앉다가 중간쯤에 눈 속으로 사라진다
     const n3 = o.rs.length === 3, g0 = top0 + o.rs[0] * .14, ys = []; let bb = g0; for (const r of o.rs) { ys.push(bb - r); bb -= r * 1.62; }
     const hr = o.rs.at(-1), hy = ys.at(-1), mid = n3 ? 1 : 0, by = ys[mid], br = o.rs[mid], u = o.rs[0];
-    const put = (type, x, y, rot = 0) => fx.push({ type, S, x, y, vx: (x - o.x) * .5 + (Math.random() - .5) * 12, vy: 0, rot, vr: (Math.random() - .5) * 3, life: 0, max: .75 + Math.random() * .35, r: u, sink: 4 + Math.random() * 6 });
+    const put = (type, x, y, rot = 0) => fx.push({ type, S, x, y, vx: (x - o.x) * .5 + (Math.random() - .5) * 12, vy: 0, rot, vr: (Math.random() - .5) * 3, life: 0, max: .48 + Math.random() * .2, r: u, sink: 4 + Math.random() * 6 });
     put('dot', o.x - hr * .3, hy - hr * .2); put('dot', o.x + hr * .3, hy - hr * .2); put('nose', o.x, hy);
     put('dot', o.x, by - br * .1); put('dot', o.x, by + br * .35);
     put('twig', o.x - br - u * .2, by - br * .2, Math.PI + .5); put('twig', o.x + br + u * .2, by - br * .2, -.5);
@@ -272,6 +272,7 @@
       const gy = top(f.S, f.x) + f.sink;   // 눈 겉에 반쯤 묻힌 채로, 더미가 내려앉는 만큼 같이 내려간다
       // 제자리(눈사람 앞면)에 박힌 채로 있다가, 무너지는 눈의 윗면이 그보다 낮아지면 그때부터 눈과 함께 내려간다
       f.x += f.vx * dt; f.vx *= Math.exp(-dt * 3); if (gy > f.y) { f.y += Math.min(gy - f.y, (gy - f.y) * dt * 14 + 30 * dt); f.rot += f.vr * dt; }
+      else { f.y += 26 * dt; f.rot += f.vr * dt * .4; }   // 눈 속에 있는 동안에도 천천히 흘러내린다
     }
     for (const m of [...men]) {
       if (!m.S.on && !m.air) { m.air = true; m.S = bank; }                                  // 놓여 있던 네모가 사라졌다
@@ -628,7 +629,7 @@
     for (const m of men) if (front(m)) man(m, c, t);
     drawTree(c, t, dt); drawGuest(c, t, dt);
     for (const f of fx) {
-      const a = Math.min(1, (f.max - f.life) / (f.type === 'puff' ? .3 : .45));
+      const a = Math.min(1, (f.max - f.life) / (f.type === 'puff' ? .3 : .28));
       if (f.type === 'puff') { og.globalAlpha = a * .9; og.fillStyle = c.snow; og.beginPath(); og.arc(f.x, f.y, f.r, 0, 6.2832); og.fill(); og.globalAlpha = 1; continue; }
       const u = Math.max(8, f.r * .5);
       g.save(); g.globalAlpha = a; g.translate(f.x, f.y); g.rotate(f.rot); g.lineCap = g.lineJoin = 'round';
