@@ -268,7 +268,8 @@
       if (f.type === 'puff' && es > 80) { const dx = f.x - eye.x, dy = f.y - eye.y, d2 = dx * dx + dy * dy; if (d2 < 8100) { const w = (1 - Math.sqrt(d2) / 90) * dt * 7; f.vx += eye.vx * w; f.vy += eye.vy * w; } }
       if (f.type === 'puff') { f.vy += (f.g || 520) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= Math.exp(-dt * 2.5); continue; }
       const gy = top(f.S, f.x) + f.sink;   // 눈 겉에 반쯤 묻힌 채로, 더미가 내려앉는 만큼 같이 내려간다
-      f.x += f.vx * dt; f.vx *= Math.exp(-dt * 3); f.rot += f.vr * dt; f.vy += 700 * dt; f.y = Math.min(gy, f.y + f.vy * dt); if (f.y >= gy) f.vy = 0;
+      // 제자리(눈사람 앞면)에 박힌 채로 있다가, 무너지는 눈의 윗면이 그보다 낮아지면 그때부터 눈과 함께 내려간다
+      f.x += f.vx * dt; f.vx *= Math.exp(-dt * 3); if (gy > f.y) { f.y += Math.min(gy - f.y, (gy - f.y) * dt * 14 + 30 * dt); f.rot += f.vr * dt; }
     }
     for (const m of [...men]) {
       if (!m.S.on && !m.air) { m.air = true; m.S = bank; }                                  // 놓여 있던 네모가 사라졌다
