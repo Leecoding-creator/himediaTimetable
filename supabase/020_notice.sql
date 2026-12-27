@@ -94,3 +94,6 @@ end $$;
 
 revoke execute on function public.admin_notices(), public.admin_notice_save(bigint, text, text, timestamptz, date, boolean), public.admin_notice_delete(bigint) from public, anon;
 grant execute on function public.admin_notices(), public.admin_notice_save(bigint, text, text, timestamptz, date, boolean), public.admin_notice_delete(bigint) to authenticated;
+
+-- 1분마다 도는 작업의 실행 기록이 쌓이지 않게 이틀 지난 것은 하루에 한 번 지운다
+select cron.schedule('cron_cleanup', '17 19 * * *', $$delete from cron.job_run_details where end_time < now() - interval '2 days'$$);
