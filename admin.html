@@ -41,8 +41,9 @@ main{padding-bottom:calc(120px + var(--sb))}
 @media(prefers-color-scheme:dark){.tag.seat{background:#33456b}.tag.adm{background:#6b3a36}}
 /* 공지 */
 #nform{display:grid;gap:10px;margin:8px 0 20px}#nform label{display:grid;gap:4px;font-size:14px;color:var(--sub)}
-#nform input[type=datetime-local],#nform input[type=date]{min-height:48px}
-#nform .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:480px){#nform .two{grid-template-columns:1fr}}
+#nform label{min-width:0}#nform input[type=datetime-local],#nform input[type=date]{min-height:48px;min-width:0;max-width:100%;box-sizing:border-box;display:block;-webkit-appearance:none;appearance:none}
+#nform input::-webkit-date-and-time-value{text-align:left}
+#nform .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}@media(max-width:480px){#nform .two{grid-template-columns:minmax(0,1fr)}}
 #nform .chk{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:15px}
 #nform .btns{display:flex;gap:10px}#nform .btns .b{flex:1}
 .nt{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:4px}
