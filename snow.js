@@ -224,7 +224,7 @@
     if (m.by !== undefined) { const lim = Math.abs(dx) * 1.4 + 1.5; by = m.by + Math.max(-lim, Math.min(lim, by - m.by)); }   // 높낮이는 굴러간 만큼만 따라간다
     m.by = by;
     const area = carve(S, x - dx, x, r0, by); m.y = by - r0;
-    m.rs[0] = Math.min(S.maxR, Math.sqrt(m.rs[0] ** 2 + area * .3));
+    m.rs[0] = Math.max(m.rs[0], Math.min(S.maxR, Math.sqrt(m.rs[0] ** 2 + area * .3)));   // 이 자리의 한도보다 이미 큰 눈덩이는 더 커지지 않을 뿐, 줄어들지는 않는다
   }
   function step(e) {
     const m = drag.m, x = Math.max(8, Math.min(W - 8, e.clientX)), y = e.clientY, dx = x - drag.x;
