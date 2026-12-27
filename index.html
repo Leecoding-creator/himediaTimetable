@@ -43,15 +43,18 @@ header p{color:var(--sub);font-size:14px}
 #tSub{grid-column:2;grid-row:1/3;justify-self:end;align-self:center;white-space:nowrap;font-size:14px}
 #tSub.rows{display:grid;grid-template-columns:auto auto;gap:1px 8px}
 #tSub b{text-align:right}
-/* 공지 띠: 다음 수업 네모 아래 한 줄. 누르면 펼쳐지고 이 기기에서는 읽은 것으로 기억한다 */
-#home.hasnt{--nth:62px;gap:14px}
+/* 공지 띠: 다음 수업 네모 아래 한 줄. 누르면 펼쳐지고, '다시 보지 않기'를 체크해야 이 기기에서 숨겨진다 */
+#home.hasnt{--nth:64px;gap:14px}
 #nts{display:grid;gap:8px}
-.nt{width:100%;border-radius:22px;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card));color:var(--ink);padding:11px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;text-align:left;font-size:15px}
+.nt{width:100%;border-radius:22px;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card));color:var(--ink);padding:0 14px;display:grid;gap:4px;text-align:left;font-size:15px}
+.nt .hd{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .nt i{font-style:normal;font-weight:700;font-size:12px;background:var(--accent);color:var(--on-accent);border-radius:8px;padding:2px 8px}
 .nt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.nt.open b{white-space:normal;overflow-wrap:anywhere}
 .nt em{font-style:normal;font-weight:700;font-size:13px;color:var(--accent)}
-.nt p{grid-column:1/-1;margin:4px 0 0;font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
-.nt small{grid-column:1/-1;font-size:12px;color:var(--sub)}
+.nt p{margin:0;font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.nt small{font-size:12px;color:var(--sub)}
+.nt .off{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--sub);justify-self:start}
+.nt .off input{width:20px;height:20px;accent-color:var(--accent)}
 .nt.pop{animation:ntpop .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes ntpop{0%{transform:scale(.94);opacity:0}100%{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.nt.pop{animation:none}}
@@ -332,31 +335,33 @@ let lastMin = kst().min;
 setInterval(() => { const m = kst().min; if (m !== lastMin) { lastMin = m; render(); } }, 1000);
 
 // ── 공지: 관리자가 올린 공지를 첫 화면에 한 줄로 보여 준다 (로그인 없이도 보인다) ──
-// 읽은 공지 번호는 이 기기에 기억해서 다시 띄우지 않는다. 알림을 눌러 들어온 공지(?n=번호)는 읽었어도 보여 준다
+// 눌러서 펼치고 접기만 해서는 사라지지 않는다. 펼친 뒤 '다시 보지 않기'를 체크한 공지만 이 기기에서 숨긴다
+// 알림을 눌러 들어온 공지(?n=번호)는 숨겼더라도 보여 준다
 const store = (k, v) => { try { return v === undefined ? JSON.parse(localStorage.getItem(k)) || [] : localStorage.setItem(k, JSON.stringify(v.slice(-50))); } catch { return []; } };
-const ntOpen = new Set(), ntSeen = new Set(), ntWant = +new URLSearchParams(location.search).get('n') || 0;
-let ntList = [];
+const popped = id => { try { const k = 'ntPop' + id; if (sessionStorage.getItem(k)) return true; sessionStorage.setItem(k, 1); } catch { /* 저장소를 못 쓰면 매번 움직인다 */ } return false; };
+const ntOpen = new Set(), ntWant = +new URLSearchParams(location.search).get('n') || 0;
+let ntList = [], ntFirst = true;
 function drawNotices() {
-  const read = store('ntRead'), today = kst().date;
-  const list = ntList.filter(n => !read.includes(n.id) || ntOpen.has(n.id) || n.id === ntWant);
+  const hide = store('ntHide'), today = kst().date;
+  const list = ntList.filter(n => !hide.includes(n.id) || n.id === ntWant);
   $('nts').hidden = !list.length; $('home').classList.toggle('hasnt', list.length > 0);
   $('nts').replaceChildren(...list.map(n => {
     const open = ntOpen.has(n.id), left = n.due_on ? Math.round((utc(n.due_on) - utc(today)) / 864e5) : -1;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'nt' + (open ? ' open' : '') + (ntSeen.has(n.id) ? '' : ' pop'); ntSeen.add(n.id);
-    b.setAttribute('aria-expanded', open);
-    const add = (tag, text) => { const x = document.createElement(tag); x.textContent = text; b.append(x); };
-    add('i', '공지'); add('b', n.title); add('em', open || left < 0 ? '' : left ? 'D-' + left : '오늘까지');
+    const mk = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
+    const box = mk('div', 'nt' + (open ? ' open' : '') + (popped(n.id) ? '' : ' pop')), hd = mk('button', 'hd'); hd.type = 'button';
+    hd.setAttribute('aria-expanded', open);
+    hd.append(mk('i', '', '공지'), mk('b', '', n.title), mk('em', '', open || left < 0 ? '' : left ? 'D-' + left : '오늘까지'));
+    hd.onclick = () => { ntOpen.has(n.id) ? ntOpen.delete(n.id) : ntOpen.add(n.id); drawNotices(); };
+    box.append(hd);
     if (open) {
-      if (n.body) add('p', n.body);
+      if (n.body) box.append(mk('p', '', n.body));
       const a = new Date(Date.parse(n.alarm_at) + 9 * 3600e3).toISOString();
-      add('small', `${n.due_on ? label(n.due_on) + '까지 · ' : ''}알림 ${label(a.slice(0, 10))} ${a.slice(11, 16)}`);
+      box.append(mk('small', '', `${n.due_on ? label(n.due_on) + '까지 · ' : ''}알림 ${label(a.slice(0, 10))} ${a.slice(11, 16)}`));
+      const lab = mk('label', 'off'), chk = mk('input'); chk.type = 'checkbox';
+      chk.onchange = () => { if (!chk.checked) return; const h = store('ntHide'); if (!h.includes(n.id)) store('ntHide', [...h, n.id]); ntOpen.delete(n.id); drawNotices(); };
+      lab.append(chk, '다시 보지 않기'); box.append(lab);
     }
-    b.onclick = () => {
-      if (ntOpen.has(n.id)) ntOpen.delete(n.id);
-      else { ntOpen.add(n.id); const r = store('ntRead'); if (!r.includes(n.id)) store('ntRead', [...r, n.id]); }
-      drawNotices();
-    };
-    return b;
+    return box;
   }));
 }
 async function loadNotices() {
@@ -364,7 +369,7 @@ async function loadNotices() {
   try {
     const r = await fetch(`${S.url}/rest/v1/rpc/notices_now`, { method: 'POST', headers: { apikey: S.key, 'Content-Type': 'application/json' }, body: '{}' });
     if (!r.ok) return;
-    ntList = await r.json(); if (ntWant && !ntSeen.size) ntOpen.add(ntWant);
+    ntList = await r.json(); if (ntWant && ntFirst) ntOpen.add(ntWant); ntFirst = false;
     drawNotices();
   } catch { /* 공지를 못 불러와도 시간표는 그대로 쓴다 */ }
 }

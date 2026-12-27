@@ -356,7 +356,6 @@ document.addEventListener('visibilitychange', tick); addEventListener('focus', t
 
 // ── 알림 종: 마지막으로 확인한 뒤 올라온 남의 글. 관리자에게는 새 의견과 버그 제보도 ──
 let news = [], notes = [], newsBusy = false;
-const ntRead = v => { try { return v === undefined ? JSON.parse(localStorage.getItem('ntRead')) || [] : localStorage.setItem('ntRead', JSON.stringify(v.slice(-50))); } catch { return []; } };
 const mark = (k, v) => { try { const key = `${k}:${user.id}`; return v === undefined ? +localStorage.getItem(key) || 0 : localStorage.setItem(key, v); } catch { return 0; } };
 async function checkNews() {
   if (newsBusy || !me || me.banned || document.hidden) return;
@@ -375,9 +374,9 @@ async function checkNews() {
         got.push({ at: f.created_at, fb: f.id, title: f.body, sub: f.type === '버그' ? '버그 제보' : `의견 (${f.type})` });
     }
     news = got.sort((a, b) => b.at < a.at ? -1 : 1);
-    // 공지: 보이는 동안은 알림 목록 맨 위에 있고, 안 읽은 것만 숫자에 넣는다 (읽음 표시는 시간표 첫 화면과 함께 쓴다)
+    // 공지: 보이는 동안은 알림 목록 맨 위에 있고, 알림 창을 연 뒤에 올라온 것만 숫자에 넣는다
     notes = await run(sb.rpc('notices_now')).catch(() => notes);
-    const n = news.length + notes.filter(x => !ntRead().includes(x.id)).length;
+    const n = news.length + notes.filter(x => x.id > mark('seenNt')).length;
     $('bellN').hidden = !n; $('bellN').textContent = n > 9 ? '9+' : n;
     $('bell').setAttribute('aria-label', n ? `알림, 새 소식 ${n}개` : '알림');
   } catch { /* 다음 차례에 다시 한다 */ } finally { newsBusy = false; }
@@ -394,7 +393,7 @@ $('bell').onclick = () => {
   // 열어 봤으면 읽은 것으로 친다
   const p = Math.max(0, ...news.filter(n => n.post).map(n => n.post)), f = Math.max(0, ...news.filter(n => n.fb).map(n => n.fb));
   if (p) mark('seenPost', p); if (f) mark('seenFb', f);
-  if (notes.length) ntRead([...new Set([...ntRead(), ...notes.map(n => n.id)])]);
+  if (notes.length) mark('seenNt', Math.max(...notes.map(n => n.id)));
   $('bellN').hidden = true; $('bell').setAttribute('aria-label', '알림');
 };
 $('fresh').onclick = () => { if (waiting) apply(waiting); scrollTo({ top: 0, behavior: 'smooth' }); };
