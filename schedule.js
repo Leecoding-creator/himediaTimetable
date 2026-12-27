@@ -49,9 +49,27 @@ const Schedule = (() => {
   const byDate = Object.fromEntries(days.map(d => [d.date, d]));
   const last = days.at(-1);
 
+  // 기기 시계가 틀려도 맞게 보이도록 서버 시각과의 차이(skew)를 더해서 쓴다
+  let skew = 0;
+  try { skew = +sessionStorage.getItem('skew') || 0; } catch { /* 저장소를 못 쓰는 환경 */ }
+  async function sync() {
+    try {
+      const t0 = performance.now(), r = await fetch('/api/time', { cache: 'no-store' });
+      const { t } = await r.json(), took = performance.now() - t0;
+      if (!r.ok || !Number.isFinite(t) || took > 4000) return;   // 너무 느린 응답은 오차가 커서 버린다
+      const s = Math.round(t + took / 2 - Date.now());
+      skew = Math.abs(s) < 1000 ? 0 : s;   // 1초 안쪽 차이는 측정 오차로 본다
+      try { sessionStorage.setItem('skew', skew); } catch { /* 무시 */ }
+    } catch { /* 서버에 닿지 않으면 기기 시계를 그대로 쓴다 */ }
+  }
+  if (typeof fetch === 'function' && typeof document !== 'undefined') {
+    sync(); setInterval(sync, 10 * 60e3);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  }
+  const clock = () => Date.now() + skew;
   // 접속한 기기의 시간대와 무관하게 한국 시간 기준
   function kst() {
-    const iso = new Date(Date.now() + 9 * 3600e3).toISOString();
+    const iso = new Date(clock() + 9 * 3600e3).toISOString();
     return { date: iso.slice(0, 10), min: +iso.slice(11, 13) * 60 + +iso.slice(14, 16) };
   }
   const dur = m => m >= 60 ? `${m / 60 | 0}시간${m % 60 ? ` ${m % 60}분` : ''}` : m + '분';
@@ -75,5 +93,5 @@ const Schedule = (() => {
       upcoming: today && t.min < today.s ? today : next
     };
   }
-  return { DATA, EVENTS, DOW, REST, days, total, byDate, last, pad, hm, utc, dow, label, kst, dur, now };
+  return { DATA, EVENTS, DOW, REST, days, total, byDate, last, pad, hm, utc, dow, label, kst, dur, now, clock, sync };
 })();

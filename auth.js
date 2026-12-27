@@ -4,6 +4,7 @@ const el = (t, p, ...kids) => { const e = Object.assign(document.createElement(t
 const ICON = {
   back: '<path d="M19 12H5M11 5.500 4.500 12l6.500 6.500"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  doc: '<path d="M7 3.500h7l4.500 4.500v12.500H7zM14 3.500V8h4.500M9.500 13h6M9.500 16.500h6"/>',
   prev: '<path d="M15 5l-7 7 7 7"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
   paste: '<rect x="5" y="4.500" width="14" height="16.500" rx="2.500"/><rect x="9" y="2.800" width="6" height="3.800" rx="1.200"/><path d="M12 10.500v6M9 13.500h6"/>',
