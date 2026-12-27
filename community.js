@@ -1,4 +1,4 @@
-const PAGE = 15, KIND = { share: '만든 것', ask: '참여 요청', free: '자유' };
+const PAGE = 15, KIND = { share: '만든 것', ask: '참여 요청', know: '지식 공유', free: '자유' };
 // 글은 feed 로 읽는다: 작성자 번호 대신 내 글인지(mine)와 보여 줄 이름(name)만 온다
 const COLS = 'id,kind,title,body,link,images,closes_on,created_at,updated_at,real,name,mine,video,poster,comments';
 let user = null, me = null, kind = '', posts = [], openId = null, editing = null, pics = [], seq = 0, vid = null;   // vid: 글에 붙일 영상 { file, src, poster } 또는 올라가 있는 { path, poster }
@@ -430,16 +430,40 @@ async function removePost(p, msg) {
 // ── 글쓰기 ──
 function thumbs() {
   document.querySelectorAll('#thumbs>div:not(#pick)').forEach(x => x.remove());
-  pics.forEach(p => $('pick').before(el('div', {}, el('img', { src: p.src, alt: '' }), el('button', { type: 'button', className: 'x', onclick: () => { pics = pics.filter(q => q !== p); thumbs(); } , title: '빼기', ariaLabel: '사진 빼기' }, icon('x')))));
-  if (vid) $('pick').before(el('div', { className: 'vt' }, ...(vid.src || urls.get(vid.poster) ? [el('img', { src: vid.src || urls.get(vid.poster), alt: '' })] : []), el('button', { type: 'button', className: 'x', onclick: () => { vid = null; thumbs(); }, title: '빼기', ariaLabel: '영상 빼기' }, icon('x'))));
-  $('pick').hidden = pics.length >= 4 && !!vid; $('paste').hidden = pics.length >= 4 || !navigator.clipboard?.read || PC;   // PC에서는 Ctrl+V로 붙여넣는다
+  const know = kindNow() === 'know';
+  pics.filter(p => know ? p.path : !p.seat).forEach(p => $('pick').before(el('div', {}, el('img', { src: p.src, alt: '' }), el('button', { type: 'button', className: 'x', onclick: () => { pics = pics.filter(q => q !== p); thumbs(); } , title: '빼기', ariaLabel: '사진 빼기' }, icon('x')))));
+  if (vid && !know) $('pick').before(el('div', { className: 'vt' }, ...(vid.src || urls.get(vid.poster) ? [el('img', { src: vid.src || urls.get(vid.poster), alt: '' })] : []), el('button', { type: 'button', className: 'x', onclick: () => { vid = null; thumbs(); }, title: '빼기', ariaLabel: '영상 빼기' }, icon('x'))));
+  $('pick').hidden = know || (pics.length >= 4 && !!vid); $('paste').hidden = pics.length >= 4 || !navigator.clipboard?.read || PC;   // PC에서는 Ctrl+V로 붙여넣는다
+}
+// 지식 공유: 내 모니터에 올렸던 화면 가운데서 고른다
+const kindNow = () => new FormData($('pform')).get('kind');
+async function drawMon() {
+  const box = $('mon'), know = kindNow() === 'know'; box.hidden = !know; if (!know) return;
+  await seatsReady;
+  const l = mySeat === null ? [] : seatPics.get(mySeat) || [];
+  if (!l.length) return box.replaceChildren(el('p', { className: 'note', textContent: mySeat === null ? '연결된 자리가 없어 지식 공유에는 올릴 수 없습니다.' : '내 모니터에 올린 화면이 없습니다. 커뮤니티 첫 화면에서 스크린샷을 붙여넣어(Ctrl+V) 모니터에 먼저 올려 주세요.' }));
+  await signPaths(l.map(p => thumb(p.path))).catch(() => {});
+  if (kindNow() !== 'know') return;
+  box.replaceChildren(el('p', { className: 'note', textContent: '내 모니터에 올렸던 화면에서 골라 주세요. (4장까지)' }), el('div', { className: 'grid' }, ...l.map(p => {
+    const on = pics.some(q => q.seat === p.path);
+    const b = el('button', { type: 'button', className: on ? 'on' : '', onclick: () => {
+      if (pics.some(q => q.seat === p.path)) pics = pics.filter(q => q.seat !== p.path);
+      else if (pics.filter(q => q.seat || q.path).length >= 4) return $('pMsg').textContent = '사진은 4장까지 올릴 수 있습니다.';
+      else pics.push({ seat: p.path, src: urls.get(thumb(p.path)) || '' });
+      $('pMsg').textContent = ''; thumbs(); drawMon();
+    } }, el('img', { src: urls.get(thumb(p.path)) || '', alt: '' }));
+    b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', '내 모니터 화면' + (on ? ', 고름' : ''));
+    return b;
+  })));
 }
 // 만든 것과 참여 요청은 실명이 기본, 자유는 닉네임이 기본이다. 직접 바꾼 뒤에는 건드리지 않는다
 let realTouched = false;
 const syncKind = () => {
-  const k = new FormData($('pform')).get('kind'); $('closeL').hidden = k !== 'ask';
+  const k = kindNow(), know = k === 'know'; $('closeL').hidden = k !== 'ask';
   if (!realTouched) $('real').checked = k !== 'free';
   $('realN').textContent = k === 'free' ? '(자유는 닉네임이 기본)' : '(끄면 닉네임으로 올라갑니다)';
+  $('realL').hidden = know; $('knowN').hidden = !know; $('picN').hidden = know;   // 지식 공유는 항상 실명
+  thumbs(); drawMon();
 };
 $('real').onchange = () => { realTouched = true; };
 function compose(p) {
@@ -452,7 +476,7 @@ function compose(p) {
     }
   }
   editing = p || null; $('pT').textContent = p ? '글 수정' : '글쓰기'; $('pGo').textContent = p ? '저장' : '올리기'; $('pMsg').textContent = '';
-  syncKind(); thumbs(); $('pdlg').showModal();
+  syncKind(); $('pdlg').showModal();
 }
 // 긴 변 1600px JPEG로 다시 그린다. 용량이 줄고 사진 속 위치 정보(EXIF)도 사라진다
 async function shrink(file, max = 1600) {
@@ -506,7 +530,7 @@ for (const ev of ['dragenter', 'dragover', 'dragleave', 'drop']) $('pdlg').addEv
   if (![...(e.dataTransfer?.types || [])].includes('Files')) return;
   e.preventDefault(); dragN = ev === 'dragenter' ? dragN + 1 : ev === 'dragleave' ? dragN - 1 : ev === 'drop' ? 0 : dragN;
   $('pick').classList.toggle('over', dragN > 0);
-  if (ev === 'drop') addFiles([...e.dataTransfer.files]);
+  if (ev === 'drop' && kindNow() !== 'know') addFiles([...e.dataTransfer.files]);
 });
 $('file').onchange = e => { const files = [...e.target.files]; e.target.value = ''; addFiles(files); };
 // 스크린샷 붙여넣기: Ctrl+V, 또는 폰에서는 붙여넣기 버튼
@@ -517,7 +541,9 @@ addEventListener('paste', e => {
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
   // 엑셀처럼 글자와 그림이 함께 복사된 경우, 입력칸에서는 글자를 붙여넣는다
   if (!files.length || (e.target.closest?.('input,textarea') && e.clipboardData.getData('text/plain'))) return;
-  e.preventDefault(); seat ? addSeatPics(files) : addPics(files);
+  e.preventDefault();
+  if (!seat && kindNow() === 'know') return $('pMsg').textContent = '지식 공유에는 내 모니터에 올렸던 화면만 올릴 수 있습니다.';
+  seat ? addSeatPics(files) : addPics(files);
 });
 $('paste').onclick = async () => {
   try {
@@ -528,17 +554,21 @@ $('paste').onclick = async () => {
 $('pform').onchange = syncKind;
 $('pform').onsubmit = async e => {
   e.preventDefault();
-  const k = new FormData($('pform')).get('kind');
+  const k = kindNow(), know = k === 'know', real = know || $('real').checked;
+  const use = know ? pics.filter(p => p.seat || p.path) : pics.filter(p => !p.seat);
   let link = $('link').value.trim();
   if (link && !/^[a-z][a-z0-9+.-]*:/i.test(link)) link = 'https://' + link;
   if (link && (!/^https?:\/\/[^\s]+$/i.test(link) || !isUrl(link))) return $('pMsg').textContent = '링크 주소를 확인해 주세요.';
   if (!$('title').value.trim()) return $('pMsg').textContent = '제목을 적어 주세요.';
+  if (know && !use.length) return $('pMsg').textContent = '내 모니터에 올렸던 화면을 한 장 이상 골라 주세요.';
+  if (know) vid = null;
   $('pGo').disabled = true; $('pMsg').textContent = '올리는 중';
   const added = []; let addedVideo = null;
   try {
-    const images = [], dir = await dirFor($('real').checked);
-    for (const p of pics) {
+    const images = [], dir = await dirFor(real);
+    for (const p of use) {
       let path = p.path;
+      if (p.seat) { path = await moveTo('posts', p.seat, dir, true); added.push(path); }   // 모니터 사진은 그대로 두고 글에는 사본을 단다
       if (path && !path.startsWith(dir + '/')) { path = await moveTo('posts', path, dir, true); added.push(path); }
       if (!path) { path = `${dir}/${crypto.randomUUID()}.jpg`; await run(sb.storage.from('posts').upload(path, p.blob, { contentType: 'image/jpeg' })); added.push(path); await run(sb.storage.from('posts').upload(thumb(path), p.small, { contentType: 'image/jpeg' })); }
       images.push(path);
@@ -557,7 +587,7 @@ $('pform').onsubmit = async e => {
       addedVideo = video;
       if (vid.poster) { poster = `${dir}/${crypto.randomUUID()}.jpg`; await run(sb.storage.from('posts').upload(poster, vid.poster, { contentType: 'image/jpeg' })); added.push(poster); }
     }
-    const row = { video, poster, kind: k, title: $('title').value.trim(), body: $('body').value.trim(), link: link || null, images, closes_on: k === 'ask' && $('closes').value || null, real: $('real').checked };
+    const row = { video, poster, kind: k, title: $('title').value.trim(), body: $('body').value.trim(), link: link || null, images, closes_on: k === 'ask' && $('closes').value || null, real };
     if (editing) {
       if (!(await run(sb.from('posts').update(row).eq('id', editing.id).select('id'))).length) throw new Error('이미 삭제된 글입니다.');
       dropFiles(editing.images.filter(i => !images.includes(i)));
