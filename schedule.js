@@ -70,5 +70,5 @@ const Schedule = (() => {
       upcoming: today && t.min < today.s ? today : next
     };
   }
-  return { DATA, DOW, days, total, byDate, last, pad, hm, utc, dow, label, kst, dur, now };
+  return { DATA, DOW, REST, days, total, byDate, last, pad, hm, utc, dow, label, kst, dur, now };
 })();

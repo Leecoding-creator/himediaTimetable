@@ -64,11 +64,15 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #dayInfo{color:var(--sub);font-size:15px;margin-bottom:12px}
 .m{color:var(--mentor);font-weight:700}
 ol{list-style:none;padding:0;display:grid;gap:4px}
-li{display:grid;grid-template-columns:46px 100px 1fr;gap:8px;align-items:center;padding:9px 12px;border-radius:8px;font-size:15px;color:var(--on)}
+li{display:grid;grid-template-columns:46px 100px 1fr auto;gap:8px;align-items:center;padding:9px 12px;border-radius:8px;font-size:15px;color:var(--on)}
 li b{white-space:nowrap}
 li.rec{background:var(--rec)} li.gen{background:var(--gen)} li.demo{background:var(--demo);color:#1b2527}
 li.meal{color:var(--mentor);border:1px dashed var(--line);padding-block:7px}
 li.past{opacity:.55}
+/* 교시 끝 10분 쉬는 시간 표시 */
+li small{font-size:12px;opacity:.7;white-space:nowrap}
+@media(max-width:520px){li:not(.brk) small{display:none}}   /* 좁은 화면에서는 지금 쉬는 시간일 때만 표시 */
+li.brk small{opacity:1;font-weight:700;background:var(--card);color:var(--ink);padding:2px 7px;border-radius:999px;position:relative;z-index:1}
 li.cur{outline:3px solid var(--accent);outline-offset:-1px;position:relative}
 /* 지금 교시에서 지나간 만큼은 끝난 교시처럼 흐리게 */
 li.cur::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:var(--bg);opacity:.5;border-radius:8px 0 0 8px;pointer-events:none}
@@ -250,7 +254,8 @@ function render() {
   $('periods').innerHTML = d ? '<ol>' + d.periods.map(p => {
     const isToday = sel === t.date;
     const c = isToday && t.min >= p.s && t.min < p.e ? ' cur' : isToday && t.min >= p.e ? ' past' : '';
-    return `<li class="${p.kind}${c}"${c === ' cur' ? ` aria-current="time" style="--p:${((t.min - p.s) / (p.e - p.s) * 100).toFixed(1)}%"` : ''}><b>${p.name}</b><span>${hm(p.s)}~${hm(p.e)}</span><span>${p.text}</span></li>`;
+    const cls = p.kind !== 'meal', end = cls ? p.e - Schedule.REST : p.e, brk = cls && c === ' cur' && t.min >= end;   // 수업은 50분, 마지막 10분은 쉬는 시간
+    return `<li class="${p.kind}${c}${brk ? ' brk' : ''}"${c === ' cur' ? ` aria-current="time" style="--p:${((t.min - p.s) / (p.e - p.s) * 100).toFixed(1)}%"` : ''}><b>${p.name}</b><span>${hm(p.s)}~${hm(end)}</span><span>${p.text}</span>${cls ? `<small>${brk ? '지금 쉬는 시간' : '쉬는 시간 ' + hm(end)}</small>` : ''}</li>`;
   }).join('') + '</ol>' : `<div class="empty">수업이 없는 날입니다${next ? '<br>' + nextText : ''}</div>`;
 
   // 달력
