@@ -34,7 +34,8 @@ header p{color:var(--sub);font-size:14px}
 #now{font-size:clamp(32px,9vw,52px);line-height:1.15;font-weight:800;letter-spacing:-.03em;margin:6px 0 8px;text-wrap:balance}
 [hidden]{display:none!important}
 #home{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:calc(24px + var(--st)) 16px calc(90px + var(--sb))}
-.box{width:max(260px,min(100%,360px,calc((100dvh - 134px - var(--st) - var(--sb))*.75)));aspect-ratio:1;border-radius:44px;background:var(--card);border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;font-size:17px;color:var(--sub)}
+.box,#nts{width:max(260px,min(100%,360px,calc((100dvh - 134px - var(--nth,0px) - var(--st) - var(--sb))*.75)))}
+.box{aspect-ratio:1;border-radius:44px;background:var(--card);border:3px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;font-size:17px;color:var(--sub)}
 .box strong{font-size:clamp(28px,5.5dvh,42px);line-height:1.25;font-weight:800;letter-spacing:-.03em;color:var(--ink);white-space:pre-line}
 #open{aspect-ratio:3;border-radius:28px;display:grid;grid-template-columns:auto 1fr 18px;grid-template-rows:auto auto;align-content:center;gap:0 12px;padding:0 20px;text-align:left;font-size:15px}
 #tLabel{align-self:end}
@@ -42,6 +43,18 @@ header p{color:var(--sub);font-size:14px}
 #tSub{grid-column:2;grid-row:1/3;justify-self:end;align-self:center;white-space:nowrap;font-size:14px}
 #tSub.rows{display:grid;grid-template-columns:auto auto;gap:1px 8px}
 #tSub b{text-align:right}
+/* 공지 띠: 다음 수업 네모 아래 한 줄. 누르면 펼쳐지고 이 기기에서는 읽은 것으로 기억한다 */
+#home.hasnt{--nth:62px;gap:14px}
+#nts{display:grid;gap:8px}
+.nt{width:100%;border-radius:22px;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card));color:var(--ink);padding:11px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;text-align:left;font-size:15px}
+.nt i{font-style:normal;font-weight:700;font-size:12px;background:var(--accent);color:var(--on-accent);border-radius:8px;padding:2px 8px}
+.nt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.nt.open b{white-space:normal;overflow-wrap:anywhere}
+.nt em{font-style:normal;font-weight:700;font-size:13px;color:var(--accent)}
+.nt p{grid-column:1/-1;margin:4px 0 0;font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.nt small{grid-column:1/-1;font-size:12px;color:var(--sub)}
+.nt.pop{animation:ntpop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ntpop{0%{transform:scale(.94);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.nt.pop{animation:none}}
 #tLabel{white-space:nowrap}#tSub.idle{grid-template-columns:auto;justify-items:end;gap:2px;font-size:13px}#tSub.idle b{font-size:17px;color:var(--ink)}
 #open svg{grid-column:3;grid-row:1/3;align-self:center;width:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #nx{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -142,7 +155,7 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1
 @media(min-width:1000px){
   body{display:grid;grid-template-columns:400px 520px;justify-content:center;gap:72px;align-items:start;min-height:100dvh;padding:max(40px,calc((100dvh - 700px)/2)) 24px 88px}
   #home{min-height:0;padding:0;justify-content:flex-start}
-  .box{width:min(400px,calc((100dvh - 190px)*.75))}
+  .box,#nts{width:min(400px,calc((100dvh - 190px - var(--nth,0px))*.75))}
   #open{cursor:default}#open svg{display:none}#open{grid-template-columns:auto 1fr}
   .box strong{font-size:46px}#open strong{font-size:32px}
   main{max-width:none;width:100%;padding:0;margin:0;gap:24px}
@@ -163,6 +176,7 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1
     <span>다음 수업</span>
     <strong id="nBig"></strong>
   </div>
+  <div id="nts" hidden></div>
 </div>
 <main id="detail" hidden>
   <button type="button" class="ib" id="close" style="justify-self:start;margin:0 0 -16px -11px" aria-label="메인 화면으로" title="메인 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 5.500 4.500 12l6.500 6.500"/></svg></button>
@@ -316,6 +330,46 @@ addEventListener('popstate', e => view(!!e.state?.detail));
 view(!!history.state?.detail);
 let lastMin = kst().min;
 setInterval(() => { const m = kst().min; if (m !== lastMin) { lastMin = m; render(); } }, 1000);
+
+// ── 공지: 관리자가 올린 공지를 첫 화면에 한 줄로 보여 준다 (로그인 없이도 보인다) ──
+// 읽은 공지 번호는 이 기기에 기억해서 다시 띄우지 않는다. 알림을 눌러 들어온 공지(?n=번호)는 읽었어도 보여 준다
+const store = (k, v) => { try { return v === undefined ? JSON.parse(localStorage.getItem(k)) || [] : localStorage.setItem(k, JSON.stringify(v.slice(-50))); } catch { return []; } };
+const ntOpen = new Set(), ntSeen = new Set(), ntWant = +new URLSearchParams(location.search).get('n') || 0;
+let ntList = [];
+function drawNotices() {
+  const read = store('ntRead'), today = kst().date;
+  const list = ntList.filter(n => !read.includes(n.id) || ntOpen.has(n.id) || n.id === ntWant);
+  $('nts').hidden = !list.length; $('home').classList.toggle('hasnt', list.length > 0);
+  $('nts').replaceChildren(...list.map(n => {
+    const open = ntOpen.has(n.id), left = n.due_on ? Math.round((utc(n.due_on) - utc(today)) / 864e5) : -1;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'nt' + (open ? ' open' : '') + (ntSeen.has(n.id) ? '' : ' pop'); ntSeen.add(n.id);
+    b.setAttribute('aria-expanded', open);
+    const add = (tag, text) => { const x = document.createElement(tag); x.textContent = text; b.append(x); };
+    add('i', '공지'); add('b', n.title); add('em', open || left < 0 ? '' : left ? 'D-' + left : '오늘까지');
+    if (open) {
+      if (n.body) add('p', n.body);
+      const a = new Date(Date.parse(n.alarm_at) + 9 * 3600e3).toISOString();
+      add('small', `${n.due_on ? label(n.due_on) + '까지 · ' : ''}알림 ${label(a.slice(0, 10))} ${a.slice(11, 16)}`);
+    }
+    b.onclick = () => {
+      if (ntOpen.has(n.id)) ntOpen.delete(n.id);
+      else { ntOpen.add(n.id); const r = store('ntRead'); if (!r.includes(n.id)) store('ntRead', [...r, n.id]); }
+      drawNotices();
+    };
+    return b;
+  }));
+}
+async function loadNotices() {
+  const S = window.SUPABASE; if (!S?.url || document.hidden) return;
+  try {
+    const r = await fetch(`${S.url}/rest/v1/rpc/notices_now`, { method: 'POST', headers: { apikey: S.key, 'Content-Type': 'application/json' }, body: '{}' });
+    if (!r.ok) return;
+    ntList = await r.json(); if (ntWant && !ntSeen.size) ntOpen.add(ntWant);
+    drawNotices();
+  } catch { /* 공지를 못 불러와도 시간표는 그대로 쓴다 */ }
+}
+addEventListener('load', loadNotices); setInterval(loadNotices, 5 * 60e3);
+document.addEventListener('visibilitychange', loadNotices);
 document.addEventListener('visibilitychange', () => document.hidden || render());
 
 // 다음 수업 네모: 누르면 탱글하게 한 번 커졌다 돌아온다

@@ -23,11 +23,15 @@ Deno.serve(async (req) => {
     let [k] = await rpc("svc_push_keys");
     if (!k.public_key) { const v = webpush.generateVAPIDKeys(); [k] = await rpc("svc_push_keys", { pub: v.publicKey, priv: v.privateKey }); }
     if (body.action === "key") return out({ key: k.public_key });
-    if (req.headers.get("x-hook") !== k.hook || !Number.isInteger(body.post)) return out({ error: "forbidden" }, 403);
+    // 새 글({ post })과 공지({ notice }) 두 가지를 보낸다
+    const isNotice = Number.isInteger(body.notice);
+    if (req.headers.get("x-hook") !== k.hook || !(isNotice || Number.isInteger(body.post))) return out({ error: "forbidden" }, 403);
 
-    const p = await rpc("svc_push_targets", { post: body.post });
+    const p = isNotice ? await rpc("svc_notice_targets", { notice: body.notice }) : await rpc("svc_push_targets", { post: body.post });
     if (!p) return out({ sent: 0 });
-    const payload = JSON.stringify({ title: p.title, body: `${p.nick}님이 올린 새 글 (${p.kind === "ask" ? "참여 요청" : p.kind === "free" ? "자유" : p.kind === "know" ? "지식 공유" : "만든 것"})`, url: `/community?p=${body.post}`, tag: `post-${body.post}` });
+    const payload = isNotice
+      ? JSON.stringify({ title: `공지: ${p.title}`, body: p.body || "시간표에서 확인해 주세요", url: `/?n=${body.notice}`, tag: `notice-${body.notice}` })
+      : JSON.stringify({ title: p.title, body: `${p.nick}님이 올린 새 글 (${p.kind === "ask" ? "참여 요청" : p.kind === "free" ? "자유" : p.kind === "know" ? "지식 공유" : "만든 것"})`, url: `/community?p=${body.post}`, tag: `post-${body.post}` });
     const gone: string[] = [];
     let sent = 0;
     await Promise.all(p.subs.map(async (s: { endpoint: string; p256dh: string; auth: string }) => {

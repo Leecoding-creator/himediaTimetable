@@ -355,7 +355,8 @@ setInterval(tick, 60000);
 document.addEventListener('visibilitychange', tick); addEventListener('focus', tick);
 
 // ── 알림 종: 마지막으로 확인한 뒤 올라온 남의 글. 관리자에게는 새 의견과 버그 제보도 ──
-let news = [], newsBusy = false;
+let news = [], notes = [], newsBusy = false;
+const ntRead = v => { try { return v === undefined ? JSON.parse(localStorage.getItem('ntRead')) || [] : localStorage.setItem('ntRead', JSON.stringify(v.slice(-50))); } catch { return []; } };
 const mark = (k, v) => { try { const key = `${k}:${user.id}`; return v === undefined ? +localStorage.getItem(key) || 0 : localStorage.setItem(key, v); } catch { return 0; } };
 async function checkNews() {
   if (newsBusy || !me || me.banned || document.hidden) return;
@@ -374,19 +375,26 @@ async function checkNews() {
         got.push({ at: f.created_at, fb: f.id, title: f.body, sub: f.type === '버그' ? '버그 제보' : `의견 (${f.type})` });
     }
     news = got.sort((a, b) => b.at < a.at ? -1 : 1);
-    $('bellN').hidden = !news.length; $('bellN').textContent = news.length > 9 ? '9+' : news.length;
-    $('bell').setAttribute('aria-label', news.length ? `알림, 새 소식 ${news.length}개` : '알림');
+    // 공지: 보이는 동안은 알림 목록 맨 위에 있고, 안 읽은 것만 숫자에 넣는다 (읽음 표시는 시간표 첫 화면과 함께 쓴다)
+    notes = await run(sb.rpc('notices_now')).catch(() => notes);
+    const n = news.length + notes.filter(x => !ntRead().includes(x.id)).length;
+    $('bellN').hidden = !n; $('bellN').textContent = n > 9 ? '9+' : n;
+    $('bell').setAttribute('aria-label', n ? `알림, 새 소식 ${n}개` : '알림');
   } catch { /* 다음 차례에 다시 한다 */ } finally { newsBusy = false; }
 }
 $('bell').onclick = () => {
   const list = el('div', { className: 'news' }, ...news.map(n => el('button', { type: 'button', onclick: () => { d.close(); n.post ? go('p', n.post) : (location.href = '/admin'); } }, el('span', { textContent: n.title.length > 60 ? n.title.slice(0, 60) + '…' : n.title }), el('small', { textContent: `${n.sub}, ${when(n.at)}` }))));
+  const fmt = t => new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+  const pinned = notes.map(n => el('div', { className: 'ntc' }, el('b', {}, el('i', { textContent: '공지' }), n.title), ...(n.body ? [el('p', { textContent: n.body })] : []),
+    el('small', { textContent: `${n.due_on ? n.due_on.slice(5).replace('-', '/') + '까지 · ' : ''}알림 ${fmt(n.alarm_at)}` })));
   const d = el('dialog', { onclose: () => d.remove() }, el('div', { className: 'top' }, el('h2', { textContent: '알림' }), iconBtn('x', '닫기', () => d.close())),
-    news.length ? list : el('p', { className: 'empty', style: 'padding:28px 0', textContent: '새 소식이 없습니다.' }),
+    ...pinned, news.length ? list : notes.length ? '' : el('p', { className: 'empty', style: 'padding:28px 0', textContent: '새 소식이 없습니다.' }),
     el('p', { className: 'note', style: 'margin-top:12px', textContent: '앱을 닫아 둬도 받으려면 마이페이지에서 새 글 알림을 켜 주세요.' }));
   document.body.append(d); d.showModal();
   // 열어 봤으면 읽은 것으로 친다
   const p = Math.max(0, ...news.filter(n => n.post).map(n => n.post)), f = Math.max(0, ...news.filter(n => n.fb).map(n => n.fb));
   if (p) mark('seenPost', p); if (f) mark('seenFb', f);
+  if (notes.length) ntRead([...new Set([...ntRead(), ...notes.map(n => n.id)])]);
   $('bellN').hidden = true; $('bell').setAttribute('aria-label', '알림');
 };
 $('fresh').onclick = () => { if (waiting) apply(waiting); scrollTo({ top: 0, behavior: 'smooth' }); };
