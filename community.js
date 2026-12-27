@@ -95,8 +95,8 @@ async function showMe() {
   openId = 'me'; $('feed').hidden = $('view').hidden = true; $('mine').hidden = false; scrollTo(0, 0);
   $('who').textContent = me.nickname; $('mMsg').textContent = ''; drawPush(); $('mAdmin').hidden = !me.is_admin;
   // 내 자리에 연결된 노션. 자리가 없는 사람(명단 밖)에게는 보이지 않는다
-  $('mNotion').hidden = true;
-  seatsReady?.then(() => { const u = mySeat !== null && links.get('seat' + mySeat); $('mNotion').hidden = !u; if (u) $('mNotion').href = u; });
+  $('mNotion').hidden = $('mTeam').hidden = true;
+  seatsReady?.then(() => { for (const [id, key] of [['mNotion', 'seat' + mySeat], ['mTeam', 'team' + team(mySeat)]]) { const u = mySeat !== null && links.get(key); $(id).hidden = !u; if (u) $(id).href = u; } });
   await seatsReady;
   const n = mySeat;
   $('mSeat').textContent = n ? `${team(n)}팀 ${n}번 자리 (나에게만 보입니다)` : '연결된 자리 없음';
