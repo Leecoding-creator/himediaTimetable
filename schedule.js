@@ -82,6 +82,9 @@ const Schedule = (() => {
     const isMeal = cur?.kind === 'meal', brk = cur && !isMeal ? cur.e - REST : null, rest = !!cur && (isMeal || t.min >= brk);
     const after = cur && today.periods[today.periods.indexOf(cur) + 1];
     const first = !cur ? null : !rest ? ['쉬는 시간까지', dur(brk - t.min)] : after && after.kind !== 'meal' ? [after.name + '까지', dur(cur.e - t.min)] : null;
+    const up = today && t.min < today.s ? today : next;
+    const wait = up ? Math.round((utc(up.date) - utc(t.date)) / 60e3) + up.s - t.min : 0;   // 다음 수업 시작까지 남은 분
+    const span = m => m >= 1440 ? `${m / 1440 | 0}일 ${m % 1440 / 60 | 0}시간 ${m % 60}분` : m >= 60 ? `${m / 60 | 0}시간 ${m % 60}분` : m + '분';
     return {
       t, today, next, live: !!cur, rest, cur, brk,
       // 쉬는 중이면 쉬는 시간이, 수업 중이면 수업 50분이 얼마나 지났는지 (0~1)
@@ -90,7 +93,9 @@ const Schedule = (() => {
       big: cur ? (isMeal ? cur.name + ' 시간' : rest ? '쉬는 시간' : cur.name) : !today ? '없음' : t.min < today.s ? '시작 전' : '끝',
       rows: !cur ? [] : [...(first ? [first] : []), ...(t.min < meal.s ? [[meal.name + '까지', dur(meal.s - t.min)]] : []), ['종료까지', dur(today.e - t.min)]],
       range: today ? `${hm(today.s)}~${hm(today.e)}` : '',
-      upcoming: today && t.min < today.s ? today : next
+      upcoming: today && t.min < today.s ? today : next,
+      // 수업 중이 아닐 때 위쪽 네모에 보여 줄 줄: 다음 수업 시작까지 남은 시간
+      idle: cur || !up ? [] : [['다음 수업 시작까지', span(wait)]]
     };
   }
   return { DATA, EVENTS, DOW, REST, days, total, byDate, last, pad, hm, utc, dow, label, kst, dur, now, clock, sync };
