@@ -95,7 +95,7 @@ const Schedule = (() => {
       range: today ? `${hm(today.s)}~${hm(today.e)}` : '',
       upcoming: today && t.min < today.s ? today : next,
       // 수업 중이 아닐 때 위쪽 네모에 보여 줄 줄: 다음 수업 시작까지 남은 시간
-      idle: cur || !up ? [] : [['다음 수업 시작까지', span(wait)]]
+      idle: cur || !up ? [] : [['수업까지', span(wait)]]
     };
   }
   return { DATA, EVENTS, DOW, REST, days, total, byDate, last, pad, hm, utc, dow, label, kst, dur, now, clock, sync };
