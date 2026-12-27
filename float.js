@@ -47,7 +47,7 @@ body.snap #L,body.snap #R{animation:snap .4s cubic-bezier(.3,1.6,.5,1)}
     d.body.classList.toggle('live', n.live); d.body.classList.toggle('rest', n.live && n.rest); d.body.style.setProperty('--p', (n.part * 100).toFixed(1) + '%');
   }
   async function open() {
-    let w; try { w = await documentPictureInPicture.requestWindow({ width: 340, height: 148, disallowReturnToOpener: true }); } catch (e) { console.error(e); return; }
+    let w; try { w = await documentPictureInPicture.requestWindow({ width: 340, height: 99, disallowReturnToOpener: true }); } catch (e) { console.error(e); return; }
     const d = w.document;
     for (const l of document.querySelectorAll('link[rel=stylesheet][href*=gowun]')) { const c = d.createElement('link'); c.rel = 'stylesheet'; c.crossOrigin = ''; c.href = l.href; d.head.append(c); }
     add(d, CSS); d.title = '지금 수업'; d.documentElement.lang = 'ko';
@@ -58,8 +58,8 @@ body.snap #L,body.snap #R{animation:snap .4s cubic-bezier(.3,1.6,.5,1)}
     const timer = w.setInterval(beat, 1000);   // 이 창의 시계를 써야 원래 탭이 가려져도 멈추지 않는다
     w.addEventListener('pagehide', () => {
       w.clearInterval(timer); set('widgetAlive', null); stopShare();
-      // 창의 X나 스위치로 끈 경우에만 "끔"으로 기억한다. 탭이 닫히거나 이동한 경우엔 이 줄이 실행되지 않아 "켬"이 남는다
-      setTimeout(() => { if (!documentPictureInPicture.window) set('widget', null); show(); }, 300);
+      // 창의 X나 스위치로 끈 경우에만 "끔"으로 기억한다. 다른 화면으로 이동하느라 닫힌 경우에는 "켬"을 남겨, 옮겨 간 화면에서 한 번 누르면 다시 켜지게 한다
+      setTimeout(() => { if (!leaving && !documentPictureInPicture.window) set('widget', null); show(); }, 300);
     });
   }
   // ── 위젯을 누르면 지금 화면을 찍어 커뮤니티의 내 모니터에 올린다 ──
@@ -130,7 +130,10 @@ body.snap #L,body.snap #R{animation:snap .4s cubic-bezier(.3,1.6,.5,1)}
       tell(w, /꽉 찼|자리가 없/.test(e.message) ? e.message : '올리지 못했어요. 로그인과 연결을 확인해 주세요');
     } finally { shooting = false; }
   }
-  addEventListener('pagehide', () => { stopShare(); if (documentPictureInPicture.window) set('widgetAlive', null); });
+  let leaving = false;   // 이 화면을 떠나는 중인지
+  addEventListener('beforeunload', () => { leaving = true; }); addEventListener('pageshow', () => { leaving = false; });
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[href]'); if (a && !a.target && !e.defaultPrevented) { leaving = true; setTimeout(() => { leaving = false; }, 1500); } }, true);
+  addEventListener('pagehide', () => { leaving = true; stopShare(); if (documentPictureInPicture.window) set('widgetAlive', null); });
   // 이 기능이 있는 브라우저는 데스크톱뿐이라, 창을 좁게 줄여 놓았어도 켜고 끌 수 있다
   const toggle = () => { documentPictureInPicture.window ? documentPictureInPicture.window.close() : open(); };
   (nx || btn).addEventListener('click', toggle);
