@@ -192,16 +192,27 @@
   // 그 자리에서 굴릴 수 있는 면: 눈 표면 바로 근처를 눌렀을 때
   const snowAt = (x, y) => ledges.find(L => within(L, x, 6) && Math.abs(y - top(L, x)) < 16 && y < L.floor(x - L.x0) + 6) || (y > top(bank, x) - 14 ? bank : null);
   const pick = (x, y) => men.findLast(m => m.rs.length === 1 && Math.hypot(x - m.x, y - m.y) < m.rs[0] + 12);
+  // 눈사람 맨 위 덩이의 가운데 높이
+  const topY = o => { let b = gnd(o) + o.rs[0] * .14, y = 0; for (const r of o.rs) { y = b - r; b -= r * 1.62; } return y; };
+  const pickTop = (x, y) => men.findLast(o => o.rs.length > 1 && !o.air && Math.hypot(x - o.x, y - topY(o)) < o.rs.at(-1) + 9);
+  // 눈사람 맨 위 덩이를 떼어 따로 쥘 수 있는 눈덩이로 만든다
+  function takeTop(o) {
+    const y = topY(o); o.prev = [...o.rs]; o.swap = performance.now();
+    const m = { x: o.x, y, rs: [o.rs.pop()], rot: 0, S: o.S, air: true, vx: 0, vy: 0, pop: 0, tx: o.x, ty: y };
+    if (o.rs.length === 1) { o.rot = 0; o.y = restY(o); o.hi = 0; }   // 하나만 남으면 그것도 보통 눈덩이로 돌아간다
+    men.push(m); return m;
+  }
   function down(e) {
     if (!e.button && treeOn() && !e.target.closest?.('a,button,input,textarea,select,label,dialog') && treeHit(e.clientX, e.clientY)) {
       drag = { tree: true, id: e.pointerId }; tree.hold = e.clientX; document.documentElement.style.cursor = 'grabbing'; return;
     }
     if (e.button || !free(e.target)) return;
     const x = e.clientX, y = e.clientY;
-    let m = pick(x, y);
+    let m = pick(x, y), lifted = false;
+    if (!m) { const o = pickTop(x, y); if (o) { m = takeTop(o); lifted = true; } }
     if (!m) { const S = snowAt(x, y); if (!S) return; m = { x, y, rs: [7], rot: 0, S, air: false, vy: 0, pop: 0 }; men.push(m); if (men.length > 8) men.shift(); }
     m.by = undefined; m.h0 = undefined; m.roll = 0; m.rvx = 0; drag = { m, x, y, id: e.pointerId }; men.splice(men.indexOf(m), 1); men.push(m);
-    document.documentElement.style.cursor = 'grabbing'; step(e);
+    document.documentElement.style.cursor = 'grabbing'; if (!lifted) step(e);
   }
   // 눈 위에서 x까지 굴린다: 지나간 자리의 눈을 먹은 만큼 커진다
   function roll(m, S, x, dx) {
@@ -234,7 +245,7 @@
     }
     if (drag?.tree) { if (e.pointerId === drag.id) tree.hold = e.clientX; return; }
     if (drag) { if (e.pointerId === drag.id) step(e); return; }
-    if (e.pointerType === 'mouse') document.documentElement.style.cursor = treeOn() && treeHit(e.clientX, e.clientY) ? 'grab' : free(e.target) && (pick(e.clientX, e.clientY) || snowAt(e.clientX, e.clientY)) ? 'grab' : '';
+    if (e.pointerType === 'mouse') document.documentElement.style.cursor = treeOn() && treeHit(e.clientX, e.clientY) ? 'grab' : free(e.target) && (pick(e.clientX, e.clientY) || pickTop(e.clientX, e.clientY) || snowAt(e.clientX, e.clientY)) ? 'grab' : '';
   }
   function up(e) {
     if (!drag || e.pointerId !== drag.id) return;
