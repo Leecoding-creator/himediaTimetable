@@ -6,6 +6,11 @@ const Schedule = (() => {
     '2027-01': '4 5M 6 7 8M 11 12M 13 14 15M 18 19M 20 21 22M 25 26M 27 28 29M',
     '2027-02': '1 2M 3 4 5M 10M 11 12M 15 16M 17 18 19M 22 23M 24D'
   };
+  // 주요 일정 (취몽 일정표 기준, 2026년 12월 27일 확인). 수업이 없는 토요일 특강도 달력에 표시된다
+  const EVENTS = {
+    '2026-12-28': '과정안내', '2027-01-05': '미니 발표', '2027-01-08': '취업특강', '2027-01-12': '기획 발표',
+    '2027-01-16': '협업특강', '2027-01-29': '중간 발표', '2027-01-30': '현직자 특강', '2027-02-24': '최종발표'
+  };
   // 원래 과목명: 딥러닝을 활용한 영상, 음성, 자연어 인식 프로젝트 / 딥러닝 기반의 생성 모델 활용 프로젝트
   const REC = '영상·음성·언어 인식';
   const GEN = '생성 모델 활용';
@@ -28,7 +33,7 @@ const Schedule = (() => {
       else {
         const rec = date <= REC_UNTIL || (date === SPLIT && n === 1);
         const kind = type === 'D' ? 'demo' : rec ? 'rec' : 'gen';
-        out.push({ name: n + '교시', s: h * 60, e: h * 60 + 60, kind, text: type === 'D' ? '데모데이' : rec ? REC : GEN });
+        out.push({ name: n + '교시', s: h * 60, e: h * 60 + 60, kind, text: type === 'D' ? '데모데이 (최종발표)' : rec ? REC : GEN });
         n++;
       }
     }
@@ -70,5 +75,5 @@ const Schedule = (() => {
       upcoming: today && t.min < today.s ? today : next
     };
   }
-  return { DATA, DOW, REST, days, total, byDate, last, pad, hm, utc, dow, label, kst, dur, now };
+  return { DATA, EVENTS, DOW, REST, days, total, byDate, last, pad, hm, utc, dow, label, kst, dur, now };
 })();
