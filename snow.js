@@ -130,7 +130,7 @@
     o.rs.push(Math.max(8, m.rs[0])); o.rs.sort((a, b) => b - a); o.pop = performance.now();   // 큰 것이 아래로 가게 쌓는다
   }
   // 4단째를 올리면 버티지 못하고 무너진다: 튕겨 나가지 않고 걸쭉하게 주저앉으며 퍼져 뾰족한 눈더미가 된다
-  function collapse(o, m) {
+  function collapse(o, m, kick = 0) {
     // 눈사람 전체가 그 모양 그대로 한 덩어리 눈이 되고, 가파른 옆구리부터 흘러내리며 서로 합쳐져 눈더미로 주저앉는다
     const S = o.S, top0 = top(S, o.x); let base = top0 + o.rs[0] * .14;
     for (const r of m ? [...o.rs, m.rs[0]] : o.rs) {
@@ -146,14 +146,33 @@
     // 눈·코·단추·팔·목도리는 제자리에서 눈과 함께 내려앉다가 중간쯤에 눈 속으로 사라진다
     const n3 = o.rs.length === 3, g0 = top0 + o.rs[0] * .14, ys = []; let bb = g0; for (const r of o.rs) { ys.push(bb - r); bb -= r * 1.62; }
     const hr = o.rs.at(-1), hy = ys.at(-1), mid = n3 ? 1 : 0, by = ys[mid], br = o.rs[mid], u = o.rs[0];
-    const put = (type, x, y, rot = 0) => fx.push({ type, S, x, y, vx: (x - o.x) * .8 + (Math.random() - .5) * 22, vy: 0, rot, vr: (Math.random() - .5) * 4.5, dn: 8 + Math.random() * 26, life: 0, max: .48 + Math.random() * .2, r: u, sink: 4 + Math.random() * 6 });
+    const put = (type, x, y, rot = 0) => fx.push({ type, S, x, y, vx: (x - o.x) * .8 + (Math.random() - .5) * 22 + kick * .22, vy: 0, rot, vr: (Math.random() - .5) * 4.5 + kick * .004, dn: 8 + Math.random() * 26, life: 0, max: .48 + Math.random() * .2, r: u, sink: 4 + Math.random() * 6 });
     put('dot', o.x - hr * .3, hy - hr * .2); put('dot', o.x + hr * .3, hy - hr * .2); put('nose', o.x, hy);
     put('dot', o.x, by - br * .1); put('dot', o.x, by + br * .35);
     put('twig', o.x - br - u * .2, by - br * .2, Math.PI + .5); put('twig', o.x + br + u * .2, by - br * .2, -.5);
     if (n3) { put('scarf', o.x, hy + hr * .78); fx.at(-1).hr = hr; fx.at(-1).vx *= .5; fx.at(-1).vr *= .35; }
     puff(o.x - o.rs[0] * .8, top0 - o.rs[0], 11, -1); puff(o.x + o.rs[0] * .8, top0 - o.rs[0], 11, 1); puff(o.x, top0 - o.rs[0] * 3, 6);
+    if (kick) { const d = Math.sign(kick); for (const y of ys) puff(o.x + d * o.rs[0] * .4, y, 7, d * 1.6); }   // 맞은 반대쪽으로 눈가루가 튄다
     men.splice(men.indexOf(o), 1);
   }
+  // 눈덩이 하나가 그 자리에서 부서져 눈으로 퍼진다
+  function crumble(m, S, kick = 0) {
+    const r = m.rs[0], y = top(S, m.x);
+    add(S, m.x, Math.PI * r * r * .85, Math.max(2, Math.round(r * 1.1 / STEP)));
+    S.flow = 3; S.fit = Math.round(4 + Math.min(8, r * r / 480)); S.fa = col(S, m.x - r * 3.4); S.fb = col(S, m.x + r * 3.4);
+    puff(m.x - r * .5, y - r * .6, 7 + r * .3, -1); puff(m.x + r * .5, y - r * .6, 7 + r * .3, 1); puff(m.x, y - r * 1.5, 5 + r * .2, Math.sign(kick));
+    const i = men.indexOf(m); if (i >= 0) men.splice(i, 1);
+    if (drag?.m === m) { drag = null; document.documentElement.style.cursor = ''; }
+  }
+  // 날아오거나 굴러온 눈덩이에 맞은 눈사람이 무너진다. 맞힌 눈덩이도 같이 부서져 그 더미에 섞인다
+  function smash(o, m, kick) {
+    const S = o.S, r = m.rs[0], x = Math.max(S.x0, Math.min(S.x0 + S.w, m.x)), i = men.indexOf(m); if (i >= 0) men.splice(i, 1);
+    collapse(o, null, kick);
+    add(S, x, Math.PI * r * r * .8, Math.max(2, Math.round(r / STEP))); puff(m.x, m.y, 6 + r * .3, Math.sign(kick) * .6);
+    S.fa = Math.min(S.fa, col(S, x - r * 3)); S.fb = Math.max(S.fb, col(S, x + r * 3));
+  }
+  // 눈덩이가 눈사람의 어느 덩이에든 닿았는지
+  const touches = (o, m) => { let b = gnd(o) + o.rs[0] * .14; for (const r of o.rs) { if (Math.hypot(m.x - o.x, m.y - (b - r)) < r + m.rs[0] * .9) return true; b -= r * 1.62; } return false; };
   function puff(x, y, n, dir = 0) {   // 눈가루
     for (let i = 0; i < n; i++) fx.push({ type: 'puff', x, y, vx: dir * (30 + Math.random() * 90) + (Math.random() - .5) * 80, vy: -40 - Math.random() * 130, life: 0, max: .45 + Math.random() * .45, r: 1 + Math.random() * 2.2 });
   }
@@ -225,16 +244,26 @@
     m.by = by;
     const area = carve(S, x - dx, x, r0, by); m.y = by - r0;
     m.rs[0] = Math.max(m.rs[0], Math.min(S.maxR, Math.sqrt(m.rs[0] ** 2 + area * .3)));   // 이 자리의 한도보다 이미 큰 눈덩이는 더 커지지 않을 뿐, 줄어들지는 않는다
+    // 한도까지 커진 뒤에도 눈을 더 먹이면(제 넓이의 4분의 1쯤) 버티지 못하고 부서진다. 그 전에 눈가루가 조금씩 떨어져 알려 준다
+    if (m.rs[0] >= S.maxR - .01 && area > 0) {
+      m.over = (m.over || 0) + area * .3;
+      if (Math.random() < .35) fx.push({ type: 'puff', x: m.x + (Math.random() - .5) * r0 * 1.4, y: m.y - r0 * (.2 + Math.random() * .7), vx: -Math.sign(dx) * (10 + Math.random() * 40), vy: -20 - Math.random() * 50, life: 0, max: .4 + Math.random() * .4, r: 1 + Math.random() * 1.8 });
+      if (m.over > Math.PI * m.rs[0] ** 2 * .25) { crumble(m, S, dx); return true; }
+    }
   }
   function step(e) {
     const m = drag.m, x = Math.max(8, Math.min(W - 8, e.clientX)), y = e.clientY, dx = x - drag.x;
+    {   // 손이 움직이는 빠르기 (던질 때 이 기세로 날아간다)
+      const now = performance.now(), gap = Math.max(8, now - (drag.pt || now - 16)), k = 1000 / gap;
+      drag.pvx = (drag.pvx || 0) * .5 + dx * k * .5; drag.pvy = (drag.pvy || 0) * .5 + (y - drag.y) * k * .5; drag.pt = now;
+    }
     drag.x = x; drag.y = y;
     const S = below(x, y), gy = top(S, x);
     if (y > gy - m.rs[0] * 1.7 - 10) {
       // 눈 위에서 굴리는 중: 지나간 자리의 눈을 먹은 만큼 커진다
       const now = performance.now(), gap = Math.max(8, now - (drag.t || now - 16)); drag.t = now;
       m.rvx = (m.rvx || 0) * .55 + dx / gap * 1000 * .45;   // 굴리던 빠르기 (놓으면 이 기세로 더 굴러간다)
-      roll(m, S, x, dx);
+      if (roll(m, S, x, dx)) return;   // 너무 커져서 손안에서 부서졌다
     } else { m.rvx = 0; if (!m.air) { m.vx = 0; m.vy = 0; } m.air = true; m.by = undefined; m.tx = x; m.ty = y; }   // 들어 올림: 손을 살짝 늦게 따라온다
   }
   function move(e) {
@@ -253,7 +282,11 @@
     const m = drag.m, drag0 = drag; drag = null; document.documentElement.style.cursor = '';
     if (!m.air && Math.abs(m.rvx || 0) > 90 && performance.now() - (drag0.t || 0) < 90) m.roll = Math.max(-900, Math.min(900, m.rvx));   // 굴리다 놓으면 그 기세로 더 굴러간다
     else if (!m.air) settle(m, m.S);   // 들고 있었으면 가던 기세대로 날아가 떨어지다가 닿는 곳에 놓인다
-    else { const v = Math.hypot(m.vx || 0, m.vy || 0), k = v > 1000 ? 1000 / v : 1; m.vx = (m.vx || 0) * k; m.vy = (m.vy || 0) * k; }
+    else {
+      // 던지기: 손을 휘두르던 빠르기 그대로(조금 더 세게) 날아간다. 손을 멈췄다 놓으면 그냥 떨어진다
+      if (performance.now() - (drag0.pt || 0) < 90) { const a = m.vx || 0, b = m.vy || 0, px = drag0.pvx * 1.25, py = drag0.pvy * 1.25; if (Math.hypot(px, py) > Math.hypot(a, b)) { m.vx = px; m.vy = py; } }
+      const v = Math.hypot(m.vx || 0, m.vy || 0), k = v > 1700 ? 1700 / v : 1; m.vx = (m.vx || 0) * k; m.vy = (m.vy || 0) * k; m.skip = men.find(o => o !== m && !o.air && o.rs.length > 1 && touches(o, m));   // 놓는 순간 닿아 있던 눈사람(방금 머리를 떼어 낸 것)은 맞힌 것으로 치지 않는다
+    }
   }
   addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });   // 굴리는 동안은 화면이 따라 움직이지 않게
@@ -304,8 +337,10 @@
       if (!m.air && m.roll) {   // 손을 떠나 혼자 굴러가는 중: 눈을 먹으며 점점 느려지다 멈춘다
         const dx = m.roll * dt, x = m.x + dx;
         if (x < -m.rs[0] - 30 || x > W + m.rs[0] + 30) { men.splice(men.indexOf(m), 1); continue; }   // 화면 밖으로 굴러 나가면 그대로 사라진다
-        if (men.some(o => o !== m && !o.air && o.S === m.S && Math.abs(o.x - x) < (o.rs[0] + m.rs[0]) * .9)) { m.roll = 0; settle(m, m.S); continue; }   // 다른 눈덩이에 닿으면 멈춘다
-        const by0 = m.by, r0 = m.rs[0]; roll(m, m.S, x, dx);
+        const hit = men.find(o => o !== m && !o.air && o.S === m.S && Math.abs(o.x - x) < (o.rs[0] + m.rs[0]) * .9);
+        if (hit && hit.rs.length > 1 && Math.abs(m.roll) > 110) { smash(hit, m, m.roll); continue; }   // 세게 굴러와 눈사람을 들이받으면 무너뜨린다
+        if (hit) { m.roll = 0; settle(m, m.S); continue; }   // 살살 닿으면 멈춘다
+        const by0 = m.by, r0 = m.rs[0]; if (roll(m, m.S, x, dx)) continue;
         m.roll *= Math.exp(-dt * (2.8 + m.rs[0] * .05)) * (r0 / m.rs[0]) ** 2;   // 눈을 먹어 무거워진 만큼, 그리고 눈에 파묻혀 굴러가는 만큼 느려진다
         if (by0 !== undefined && dx) m.roll += Math.max(-1.2, Math.min(1.2, (m.by - by0) / Math.abs(dx))) * Math.sign(dx) * 1500 * dt;   // 오르막에서는 힘이 빠지고(멈췄다 되굴러 내려오기도 한다) 내리막에서는 붙는다
         if (m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; m.vx = m.roll; m.vy = 0; m.roll = 0; m.by = undefined; continue; }   // 네모 끝을 넘으면 그대로 날아 떨어진다
@@ -315,6 +350,8 @@
       if (!m.air) { m.y = restY(m); continue; }
       m.vy += 1700 * dt; m.y += m.vy * dt; m.vx = (m.vx || 0) * Math.exp(-dt * .5); m.x += m.vx * dt; m.rot += (m.vx / m.rs[0] + 1.5) * dt;
       if (m.x < -m.rs[0] - 30 || m.x > W + m.rs[0] + 30) { men.splice(men.indexOf(m), 1); continue; }   // 화면 밖으로 날아가면 그대로 사라진다
+      // 던진 눈덩이가 옆으로 날아가다 눈사람에 맞으면 무너뜨린다 (위에서 곧게 떨어뜨리면 지금처럼 쌓인다)
+      if (Math.abs(m.vx) > 170 && Math.hypot(m.vx, m.vy) > 320) { const o = men.find(o => o !== m && o !== m.skip && !o.air && o.rs.length > 1 && touches(o, m)); if (o) { smash(o, m, m.vx); continue; } }
       const S = below(m.x, m.y - m.rs[0]), o = under(m, S), land = o ? stackTop(o) - m.rs[0] * .7 : top(S, m.x) - m.rs[0] * .86;
       if (m.y >= land) {
         m.y = land;
