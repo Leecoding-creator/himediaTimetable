@@ -171,6 +171,43 @@
     add(S, x, Math.PI * r * r * .8, Math.max(2, Math.round(r / STEP))); puff(m.x, m.y, 6 + r * .3, Math.sign(kick) * .6);
     S.fa = Math.min(S.fa, col(S, x - r * 3)); S.fb = Math.max(S.fb, col(S, x + r * 3));
   }
+  // ── 눈사람이 옆에 놓인 작은 눈덩이를 주워 가까운 다른 눈사람에게 던진다 ──
+  // 팔 각도(수평에서 위로): 손을 내려 줍고(0~.45초) → 뒤로 높이 들었다가(~.85초) → 앞으로 휘두르며 던지고(~1초) → 제자리로(~1.35초)
+  const ACT = { grab: .45, wind: .85, swing: 1, end: 1.35 }, ease = p => p * p * (3 - 2 * p);
+  const actAngle = u => u < ACT.grab ? .5 - 1.25 * ease(u / ACT.grab) : u < ACT.wind ? -.75 + 2.75 * ease((u - ACT.grab) / (ACT.wind - ACT.grab))
+    : u < ACT.swing ? 2 - 1.9 * ((u - ACT.wind) / (ACT.swing - ACT.wind)) ** 2 : .1 + .4 * ease(Math.min(1, (u - ACT.swing) / (ACT.end - ACT.swing)));
+  const midOf = o => { const ys = []; let b = gnd(o) + o.rs[0] * .14; for (const r of o.rs) { ys.push(b - r); b -= r * 1.62; } const i = o.rs.length === 3 ? 1 : 0; return [ys[i], o.rs[i]]; };
+  const hand = (o, sd, A) => { const [by, br] = midOf(o), len = Math.max(9, o.rs[0] * .46); return [o.x + sd * (br * .84 + len * Math.cos(A)), by - br * .08 - len * Math.sin(A)]; };
+  const canHold = (o, m) => m.rs[0] <= Math.min(13, Math.max(9.5, o.rs[0] * .42));   // 손에 쥘 수 있을 만큼 작은 것만
+  function actors(now, dt) {
+    for (const o of men) {
+      if (o.rs.length < 2 || o.air) { o.act = null; continue; }
+      const a = o.act;
+      if (!a) {
+        if (now - (o.swap || 0) < 500 || drag?.m === o) continue;
+        const T = men.filter(t => t !== o && !t.air && t.rs.length > 1 && Math.abs(t.x - o.x) > 50 && Math.abs(t.x - o.x) < 760).sort((p, q) => Math.abs(p.x - o.x) - Math.abs(q.x - o.x))[0];
+        if (!T) continue;
+        const m = men.find(m => m.rs.length === 1 && !m.air && !m.roll && !m.held && drag?.m !== m && m.S === o.S && canHold(o, m) && Math.abs(m.x - o.x) < o.rs[0] + 46 && now - (m.pop || 0) > 450);
+        if (!m) continue;
+        o.act = { m, T, sd: Math.sign(T.x - o.x) || 1, t0: now, x0: m.x, y0: m.y }; m.held = o; m.roll = 0; m.by = undefined;
+        continue;
+      }
+      const u = (now - a.t0) / 1000, m = a.m;
+      if (u >= ACT.end) { o.act = null; continue; }
+      if (a.thrown) continue;
+      if (m.held !== o || !men.includes(m)) { o.act = null; continue; }   // 누가 눈덩이를 가로챘다
+      const [hx, hy] = hand(o, a.sd, actAngle(u)), k = ease(Math.min(1, u / ACT.grab));
+      m.x = a.x0 + (hx - a.x0) * k; m.y = a.y0 + (hy - a.y0) * k; m.rot += dt * 2;
+      if (u >= ACT.wind + (ACT.swing - ACT.wind) * .45) {   // 팔을 앞으로 휘두르는 중간에 손을 떠난다
+        a.thrown = true; m.held = null; m.air = true; m.skip = o; m.h0 = undefined;
+        const T = men.includes(a.T) && a.T.rs.length > 1 ? a.T : null;
+        if (!T) { m.vx = a.sd * 260; m.vy = -260; continue; }   // 맞힐 상대가 그새 없어졌으면 그냥 앞으로 던진다
+        const [ty] = midOf(T), dx = T.x - m.x, dy = ty - m.y, tt = Math.max(.3, Math.min(.85, Math.abs(dx) / 560));
+        m.vx = dx * .5 / (1 - Math.exp(-.5 * tt)); m.vy = (dy - .5 * 1700 * tt * tt) / tt;   // 공기 저항과 중력을 셈해 상대 몸통에 떨어지게
+      }
+    }
+    for (const m of men) if (m.held && (!men.includes(m.held) || m.held.act?.m !== m)) { m.held = null; m.air = true; m.vx = 0; m.vy = 0; }   // 들고 있던 눈사람이 무너졌으면 떨어진다
+  }
   // 눈덩이가 눈사람의 어느 덩이에든 닿았는지
   const touches = (o, m) => { let b = gnd(o) + o.rs[0] * .14; for (const r of o.rs) { if (Math.hypot(m.x - o.x, m.y - (b - r)) < r + m.rs[0] * .9) return true; b -= r * 1.62; } return false; };
   function puff(x, y, n, dir = 0) {   // 눈가루
@@ -230,6 +267,7 @@
     let m = pick(x, y), lifted = false;
     if (!m) { const o = pickTop(x, y); if (o) { m = takeTop(o); lifted = true; } }
     if (!m) { const S = snowAt(x, y); if (!S) return; m = { x, y, rs: [7], rot: 0, S, air: false, vy: 0, pop: 0 }; men.push(m); if (men.length > 8) men.shift(); }
+    if (m.held) { m.held.act = null; m.held = null; }   // 눈사람이 들고 있던 것을 빼앗았다
     m.by = undefined; m.h0 = undefined; m.roll = 0; m.rvx = 0; drag = { m, x, y, id: e.pointerId }; men.splice(men.indexOf(m), 1); men.push(m);
     document.documentElement.style.cursor = 'grabbing'; if (!lifted) step(e);
   }
@@ -323,7 +361,9 @@
       f.x += f.vx * dt; f.vx *= Math.exp(-dt * 3); if (gy > f.y) { const tw = f.type === 'twig'; f.y += Math.min(gy - f.y, (gy - f.y) * dt * (tw ? 4 : 14) + (tw ? 12 : 30) * dt); f.rot += f.vr * dt * (tw ? .5 : 1); }   // 팔은 밑의 눈이 먼저 빠지므로 더 천천히 따라 내려간다
       else { f.dn = (f.dn || 26) + 55 * dt; f.y += f.dn * dt; f.rot += f.vr * dt * .8; }   // 눈 속에 있는 동안에도 저마다 다른 빠르기로 흘러내려, 얼굴 모양이 그대로 유지되지 않고 흩어진다
     }
+    actors(performance.now(), dt);
     for (const m of [...men]) {
+      if (m.held) continue;   // 눈사람 손에 들려 있다
       if (!m.S.on && !m.air) { m.air = true; m.S = bank; }                                  // 놓여 있던 네모가 사라졌다
       if (!m.air && m.S !== bank && !within(m.S, m.x, m.S.rad * .35)) { m.air = true; m.vx = m.roll || 0; m.vy = 0; m.roll = 0; m.by = undefined; }     // 네모 끝에서 굴러떨어진다
       if (drag?.m === m) {
@@ -594,7 +634,8 @@
     g.lineJoin = 'round';
     for (const s of [-1, 1]) {
       const a = s === hs ? m.hi * (.2 + .1 * Math.sin(t / 330)) : 0, len = Math.max(9, body * .46), w = Math.max(1.6, body * .065);
-      g.save(); g.translate(m.x + s * br * .84, by - br * .08); g.rotate(-s * (.5 + a)); g.scale(s, 1);
+      const A = m.act && s === m.act.sd && F === m.rs ? actAngle((t - m.act.t0) / 1000) : .5 + a;   // 눈덩이를 줍고 던지는 동안에는 그 팔이 따로 움직인다
+      g.save(); g.translate(m.x + s * br * .84, by - br * .08); g.rotate(-s * A); g.scale(s, 1);
       g.lineWidth = w; g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(len * .5, -len * .06, len, 0);
       g.moveTo(len * .62, -len * .02); g.lineTo(len * .9, -len * .3);
       g.moveTo(len * .7, -len * .01); g.lineTo(len * 1.0, len * .24); g.stroke(); g.restore();
@@ -675,7 +716,7 @@
     }
     g.globalAlpha = 1;
     settleSnow(dt); physics(dt);
-    const front = m => m.air || drag?.m === m || m.roll;
+    const front = m => m.air || drag?.m === m || m.roll || m.held;
     heap(bank, c, 'only');
     for (const m of men) if (!front(m)) man(m, c, t);
     heap(bank, c); for (const L of ledges) if (L.on) heap(L, c);
