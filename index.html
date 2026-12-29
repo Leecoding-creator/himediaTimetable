@@ -118,7 +118,7 @@ details[open] summary{margin-bottom:16px}
 .day{position:relative}.day.ev::after,.legend i.dot{content:"";width:7px;height:7px;border-radius:50%;background:#f0a13a}
 .day.ev::after{position:absolute;right:5px;top:5px;box-shadow:0 0 0 1.500px rgb(0 0 0/.18)}.legend i.dot{vertical-align:1px}
 button.day.off{cursor:pointer;display:block;box-shadow:inset 0 0 0 1px var(--line)}button.day.off.sel{color:var(--on-accent)}
-.evh{font-size:16px;margin:24px 0 6px}#evs{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.evh{font-size:16px;margin:24px 0 2px}.evn{font-size:13px;color:var(--sub);margin:0 0 8px}#evs{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 #evs button{width:100%;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font-size:15px;text-align:left}
 #evs li{display:block;padding:0}#evs button span{color:var(--sub);white-space:nowrap}#evs button.past{opacity:.5}#evs button.sel{box-shadow:inset 0 0 0 2px var(--accent)}
 .ev{color:var(--ink);font-weight:700}
@@ -197,9 +197,10 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1
   </section>
   <details id="all">
     <summary><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;margin-right:8px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.800v4M16 2.800v4"/></svg>날짜 고르기</summary>
-    <div class="legend"><span><i style="background:var(--rec)"></i>인식 프로젝트</span><span><i style="background:var(--gen)"></i>생성 모델 프로젝트</span><span><i style="background:var(--demo)"></i>데모데이 (최종발표)</span><span><i class="dot"></i>주요 일정</span><span>숫자는 시작 시각</span></div>
+    <div class="legend"><span><i style="background:var(--rec)"></i>인식 프로젝트</span><span><i style="background:var(--gen)"></i>생성 모델 프로젝트</span><span><i style="background:var(--demo)"></i>데모데이 (최종 발표)</span><span><i class="dot"></i>주요 일정</span><span>숫자는 시작 시각</span></div>
     <div id="cal"></div>
     <h3 class="evh">주요 일정</h3>
+    <p class="evn">발표 일정은 임시이며 바뀔 수 있습니다.</p>
     <ul id="evs"></ul>
   </details>
   <footer>일정은 실무자 회사 사정으로 조정될 수 있습니다. 강의실 게시물 기준(2026년 12월 24일 확인).</footer>
@@ -280,7 +281,7 @@ function render() {
   $('back').hidden = sel === t.date;
   $('prev').disabled = !step(-1); $('next').disabled = !step(1);
   const ev = EVENTS[sel];
-  $('dayInfo').innerHTML = d ? `${d.no}일차, ${d.type === 'M' ? '<span class="m">멘토링 데이</span>' : d.type === 'D' ? '데모데이 (최종발표)' : '강의'} ${hm(d.s)}~${hm(d.e)}, 누적 ${d.cum}시간${ev && d.type !== 'D' ? `<br>주요 일정: <span class="ev">${ev}</span>` : ''}` : '';
+  $('dayInfo').innerHTML = d ? `${d.no}일차, ${d.type === 'M' ? '<span class="m">멘토링 데이</span>' : d.type === 'D' ? '데모데이 (최종 발표)' : '강의'} ${hm(d.s)}~${hm(d.e)}, 누적 ${d.cum}시간${ev && d.type !== 'D' ? `<br>주요 일정: <span class="ev">${ev}</span>` : ''}` : '';
   $('periods').innerHTML = d ? '<ol>' + d.periods.map(p => {
     const isToday = sel === t.date;
     const c = isToday && t.min >= p.s && t.min < p.e ? ' cur' : isToday && t.min >= p.e ? ' past' : '';
@@ -301,7 +302,7 @@ function render() {
     }
     return `<div class="month"><h3>${y}년 ${m}월</h3><div class="grid">${h}</div></div>`;
   }).join('');
-  $('evs').innerHTML = Object.entries(EVENTS).map(([date, e]) => `<li><button data-d="${date}" class="${date < t.date ? 'past' : ''}${date === sel ? ' sel' : ''}"><span>${label(date)}</span><b>${date === last.date ? '데모데이 (최종발표)' : e}</b></button></li>`).join('');
+  $('evs').innerHTML = Object.entries(EVENTS).map(([date, e]) => `<li><button data-d="${date}" class="${date < t.date ? 'past' : ''}${date === sel ? ' sel' : ''}"><span>${label(date)}</span><b>${date === last.date ? '데모데이 (최종 발표)' : e}</b></button></li>`).join('');
 }
 $('evs').onclick = $('cal').onclick = e => {
   const b = e.target.closest('[data-d]'); if (!b) return;
