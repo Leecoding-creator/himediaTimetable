@@ -6,12 +6,16 @@ const Schedule = (() => {
     '2027-01': '4 5M 6 7 8M 11 12M 13 14 15M 18 19M 20 21 22M 25 26M 27 28 29M',
     '2027-02': '1 2M 3 4 5M 10M 11 12M 15 16M 17 18 19M 22 23M 24D'
   };
-  // 주요 일정. 발표 일정은 강사님이 안내한 임시 일정(2026년 12월 29일)이라 바뀔 수 있다. 과정안내와 특강은 취몽 일정표 기준(12월 27일 확인)
+  // 주요 일정. 발표와 딥러닝 특강, 휴강은 운영 일정표(2026년 12월 31일에 받은 '반 확정'안) 기준이고, 취업·협업·현직자 특강은 취몽 일정표 기준(12월 27일 확인)
   // 수업이 없는 토요일 특강도 달력에 표시된다
   const EVENTS = {
-    '2026-12-28': '과정안내', '2027-01-08': 'MVP 발표 · 취업특강', '2027-01-15': '기획 확장',
+    '2026-12-27': '딥러닝 특강', '2026-12-28': '딥러닝 특강', '2027-01-08': 'MVP 발표 · 취업특강', '2027-01-15': '기획 발표',
     '2027-01-16': '협업특강', '2027-01-30': '현직자 특강', '2027-02-02': '중간 발표', '2027-02-24': '최종 발표'
   };
+  // 멘토링 회차별 주제 (1회차부터 16회차까지, 같은 일정표 기준)
+  const TOPICS = ['MVP', 'MVP', 'MVP 발표', '기획', '기획 발표', '프로젝트', '프로젝트', '프로젝트', '프로젝트', '중간 발표', '프로젝트', '프로젝트', '프로젝트', '프로젝트', '프로젝트', '프로젝트'];
+  // 평일인데 수업이 없는 날
+  const HOLIDAYS = { '2026-12-25': '성탄절 휴강', '2027-01-01': '신정 휴강', '2027-02-08': '설 휴강', '2027-02-09': '대체 휴강' };
   // 원래 과목명: 딥러닝을 활용한 영상, 음성, 자연어 인식 프로젝트 / 딥러닝 기반의 생성 모델 활용 프로젝트
   const REC = '영상·음성·언어 인식';
   const GEN = '생성 모델 활용';
@@ -40,12 +44,13 @@ const Schedule = (() => {
     }
     return type === 'D' ? out.filter(p => p.s >= 660 && p.e <= 1020) : out;
   }
-  const days = []; let total = 0;
+  const days = []; let total = 0, round = 0;
   for (const [ym, list] of Object.entries(DATA)) for (const t of list.split(' ')) {
     const date = ym + '-' + pad(parseInt(t)), type = t.replace(/\d/g, '') || 'L';
     const periods = build(date, type);
     total += periods.filter(p => p.kind !== 'meal').length;
-    days.push({ date, type, periods, no: days.length + 1, cum: total, s: periods[0].s, e: periods.at(-1).e });
+    const mt = type === 'M' ? { round: ++round, topic: TOPICS[round - 1] || '' } : {};   // 멘토링 데이는 몇 회차인지와 주제를 함께 둔다
+    days.push({ date, type, periods, no: days.length + 1, cum: total, s: periods[0].s, e: periods.at(-1).e, ...mt });
   }
   const byDate = Object.fromEntries(days.map(d => [d.date, d]));
   const last = days.at(-1);
@@ -99,5 +104,5 @@ const Schedule = (() => {
       idle: cur || !up ? [] : [['수업까지', span(wait)]]
     };
   }
-  return { DATA, EVENTS, DOW, REST, days, total, byDate, last, pad, hm, utc, dow, label, kst, dur, now, clock, sync };
+  return { DATA, EVENTS, HOLIDAYS, DOW, REST, days, total, byDate, last, pad, hm, utc, dow, label, kst, dur, now, clock, sync };
 })();

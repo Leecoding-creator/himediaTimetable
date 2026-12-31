@@ -200,7 +200,7 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1
     <div class="legend"><span><i style="background:var(--rec)"></i>인식 프로젝트</span><span><i style="background:var(--gen)"></i>생성 모델 프로젝트</span><span><i style="background:var(--demo)"></i>데모데이 (최종 발표)</span><span><i class="dot"></i>주요 일정</span><span>숫자는 시작 시각</span></div>
     <div id="cal"></div>
     <h3 class="evh">주요 일정</h3>
-    <p class="evn">발표 일정은 임시이며 바뀔 수 있습니다.</p>
+    <p class="evn">12월 31일에 받은 일정표 기준이며 바뀔 수 있습니다.</p>
     <ul id="evs"></ul>
   </details>
   <footer>일정은 실무자 회사 사정으로 조정될 수 있습니다. 강의실 게시물 기준(2026년 12월 24일 확인).</footer>
@@ -229,7 +229,7 @@ textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1
 <script src="/snow.js" defer></script>
 <script>
 // 일정 데이터와 시간 계산은 schedule.js 에 있다
-const { DATA, EVENTS, DOW, days, total, byDate, last, pad, hm, utc, label, kst, dur } = Schedule, $ = id => document.getElementById(id);
+const { DATA, EVENTS, HOLIDAYS, DOW, days, total, byDate, last, pad, hm, utc, label, kst, dur } = Schedule, $ = id => document.getElementById(id);
 let picked = null;
 // 현재 보고 있는 날 기준 이전/다음 수업일
 function step(n) {
@@ -281,13 +281,13 @@ function render() {
   $('back').hidden = sel === t.date;
   $('prev').disabled = !step(-1); $('next').disabled = !step(1);
   const ev = EVENTS[sel];
-  $('dayInfo').innerHTML = d ? `${d.no}일차, ${d.type === 'M' ? '<span class="m">멘토링 데이</span>' : d.type === 'D' ? '데모데이 (최종 발표)' : '강의'} ${hm(d.s)}~${hm(d.e)}, 누적 ${d.cum}시간${ev && d.type !== 'D' ? `<br>주요 일정: <span class="ev">${ev}</span>` : ''}` : '';
+  $('dayInfo').innerHTML = d ? `${d.no}일차, ${d.type === 'M' ? `<span class="m">멘토링 ${d.round}회차${d.topic ? ' · ' + d.topic : ''}</span>` : d.type === 'D' ? '데모데이 (최종 발표)' : '강의'} ${hm(d.s)}~${hm(d.e)}, 누적 ${d.cum}시간${ev && d.type !== 'D' ? `<br>주요 일정: <span class="ev">${ev}</span>` : ''}` : '';
   $('periods').innerHTML = d ? '<ol>' + d.periods.map(p => {
     const isToday = sel === t.date;
     const c = isToday && t.min >= p.s && t.min < p.e ? ' cur' : isToday && t.min >= p.e ? ' past' : '';
     const cls = p.kind !== 'meal', end = cls ? p.e - Schedule.REST : p.e, brk = cls && c === ' cur' && t.min >= end;   // 수업은 50분, 마지막 10분은 쉬는 시간
     return `<li class="${p.kind}${c}${brk ? ' brk' : ''}"${c === ' cur' ? ` aria-current="time" style="--p:${((t.min - p.s) / (p.e - p.s) * 100).toFixed(1)}%"` : ''}><b>${p.name}</b><span>${hm(p.s)}~${hm(end)}</span><span>${p.text}</span>${cls ? `<small>${brk ? '지금 쉬는 시간' : '쉬는 시간 ' + hm(end)}</small>` : ''}</li>`;
-  }).join('') + '</ol>' : ev ? `<div class="empty"><b class="ev">${ev}</b><br>정규 수업은 없는 날입니다. 시간과 장소는 취몽에서 확인해 주세요</div>` : `<div class="empty">수업이 없는 날입니다${next ? '<br>' + nextText : ''}</div>`;
+  }).join('') + '</ol>' : ev ? `<div class="empty"><b class="ev">${ev}</b><br>정규 수업은 없는 날입니다. 시간과 장소는 취몽에서 확인해 주세요</div>` : `<div class="empty">${HOLIDAYS[sel] ? HOLIDAYS[sel] + '입니다' : '수업이 없는 날입니다'}${next ? '<br>' + nextText : ''}</div>`;
 
   // 달력
   $('cal').innerHTML = Object.keys(DATA).map(ym => {
@@ -296,7 +296,7 @@ function render() {
     for (let i = 1; i <= n; i++) {
       const date = ym + '-' + pad(i), d = byDate[date], td = date === t.date ? ' today' : '', e = EVENTS[date], mark = e ? ' ev' : '';
       if (!d && e) { h += `<button class="day off${mark}${td}${date === sel ? ' sel' : ''}" data-d="${date}" aria-pressed="${date === sel}" aria-label="${label(date)} ${e}">${i}<small>특강</small></button>`; continue; }
-      if (!d) { h += `<div class="day off${td}">${i}</div>`; continue; }
+      if (!d) { h += `<div class="day off${td}"${HOLIDAYS[date] ? ` title="${HOLIDAYS[date]}"` : ''}>${i}${HOLIDAYS[date] ? '<small>휴강</small>' : ''}</div>`; continue; }
       const kind = d.periods.at(-1).kind;
       h += `<button class="day ${kind}${mark}${td}${date < t.date ? ' past' : ''}${date === sel ? ' sel' : ''}" data-d="${date}" aria-pressed="${date === sel}" aria-label="${label(date)} ${hm(d.s)} 시작${e ? ', ' + e : ''}">${i}<small>${d.s / 60}시</small></button>`;
     }
